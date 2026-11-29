@@ -1057,3 +1057,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .set-row--check { grid-template-columns: 1fr auto; }
   .set-row--check .set-hint { grid-column: 1 / -1; }
 }
+
+/* ----- shellbar on a phone: like Augenblick!, the buttons become signs so the search keeps its room ----- */
+.shell-icon { display: none; width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 600px) {       /* wider than the phone, the bar would push "Eingang" out of sight */
+  .fd-shellbar { gap: 0.4rem; }
+  .shell-search { min-width: 0; max-width: none; }
+  .not-mobile { display: none !important; }
+  .fd-shellbar .shell-label { display: none; }
+  .fd-shellbar .shell-icon { display: block; }
+  .fd-shellbar__group--actions { gap: 0; flex: none; }
+  .fd-shellbar__group--actions .fd-shellbar__button { padding: 0 0.45rem; min-width: 2.25rem; justify-content: center; }
+  .fd-shellbar .ib-badge { margin-left: 0.15rem; }
+}
+.print-frame { position: fixed; width: 0; height: 0; border: 0; visibility: hidden; }

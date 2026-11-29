@@ -25,6 +25,23 @@ MCP access is off in a fresh installation; an administrator switches it on under
 
 Tools: list areas, folders, tags, Mappen and the trash, search (by area, folder, tags, date range), read a document with its recognised text, set or change tags, change title and date, move, create a Mappe, put into the trash and restore. With an administrator key also: view the inbox, file or set aside items, list senders. A read-only key is offered no writing tool. Nothing is deleted for good through MCP, and settings (users, security, storage, rules) are left to the interface.
 
+## Upload from the phone (WebDAV)
+
+Shortcuts, WebDAV apps and the Finder have a door of their own at `/dav/`. It only takes files in
+(PDF, photos incl. HEIC, docx, txt; photos become PDFs) and puts them into the inbox. It shows nothing
+of what waits there and can read, change or delete nothing.
+
+Sign in with an **upload key** (Settings → Connections), not an API key: as the password with any user
+name, or as `Authorization: Bearer <key>`. An upload key opens only this door. If it has an area, the
+inbox suggests that area.
+
+```bash
+curl -T Letter.pdf -H "Authorization: Bearer $UPLOAD_KEY" https://ordnung.example/dav/Letter.pdf
+```
+
+The keys are managed at `GET /api/dav`, `POST /api/dav/keys`, `PATCH`/`DELETE /api/dav/keys/{id}` and
+`POST /api/dav/keys/{id}/renew` (admins only).
+
 ## Main endpoints
 
 Documents have an `id` (the short ID from the file name). Areas are named like their folders (`oliver`, `gemeinsam` …), folders are paths below them (`Insurance/Car`).

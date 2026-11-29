@@ -9,14 +9,15 @@ from ordnung.users import UserError, UserStore
 from test_api import client, login  # noqa: F401  (fixture)
 
 
-def _mail(sender="hanna@example.org", pdfs=(("Rechnung.pdf", "Rechnung Zahnarzt"),), auth=None, subject="Fwd: Rechnung"):
+def _mail(sender="hanna@example.org", pdfs=(("Rechnung.pdf", "Rechnung Zahnarzt"),), auth=None, subject="Fwd: Rechnung",
+          body="Bitte ablegen."):
     msg = EmailMessage()
     msg["From"] = f"Hanna <{sender}>"
     msg["To"] = "eingang@rohde.one"
     msg["Subject"] = subject
     if auth:
         msg["Authentication-Results"] = auth
-    msg.set_content("Bitte ablegen.")
+    msg.set_content(body)
     for name, text in pdfs:
         msg.add_attachment(make_pdf(text), maintype="application", subtype="pdf", filename=name)
     return msg
@@ -68,7 +69,7 @@ def test_forwarded_mail_inside_a_mail(mailbox):
 
 @pytest.mark.parametrize("kwargs, reason", [
     ({"sender": "fremd@spam.example"}, "unknown_sender"),
-    ({"pdfs": ()}, "no_pdf"),
+    ({"pdfs": (), "body": "   "}, "no_pdf"),
     ({"auth": "mx.infomaniak.com; spf=fail smtp.mailfrom=example.org; dkim=none; dmarc=fail"}, "forged"),
 ])
 def test_refused(mailbox, tmp_path, kwargs, reason):
@@ -192,3 +193,88 @@ def test_zero_days_deletes_at_once(mailbox, monkeypatch):
     assert ("INBOX", b"1") in fake.deleted and fake.moved == {b"2": "Abgelegt"}
     with pytest.raises(Exception, match="days"):
         inbox.store.update({"reject_days": -1})
+
+
+LONG = ("Sehr geehrte Frau Rohde,\n\nanbei die Unterlagen zu Ihrem Vertrag. Bitte beachten Sie die geänderten "
+        "Bedingungen ab dem 1. Januar: Der Beitrag steigt um 3,50 € im Monat, die Kündigungsfrist bleibt bei "
+        "drei Monaten zum Jahresende. Bei Fragen erreichen Sie uns werktags von 8 bis 18 Uhr.\n\n"
+        "Mit freundlichen Grüßen\nIhre Versicherung „Muster“")
+
+
+def test_mail_without_attachment_becomes_a_pdf_of_its_own(mailbox, tmp_path):
+    from ordnung.textextract import extract_pdf
+    inbox, _ = mailbox
+    event = inbox.process(_mail(pdfs=(), subject="Ihr Vertrag", body=LONG).as_bytes())
+    assert event["result"] == "accepted" and event["files"] == ["E-Mail Ihr Vertrag.pdf"]
+    path = tmp_path / "mail/hanna/E-Mail Ihr Vertrag.pdf"
+    assert path.read_bytes().startswith(b"%PDF-")
+    text = " ".join(extract_pdf(path, False, "deu", 1).text.split())
+    for word in ("Von: Hanna", "Betreff: Ihr Vertrag", "Kündigungsfrist", "3,50 €", "„Muster“"):
+        assert word in text, (word, text)
+
+
+def test_mail_text_beside_attachments_only_when_it_says_something(mailbox):
+    inbox, _ = mailbox
+    short = inbox.process(_mail().as_bytes())                       # "Bitte ablegen." – not worth a document
+    assert short["files"] == ["Rechnung.pdf"]
+    long = inbox.process(_mail(pdfs=(("Police.pdf", "Police"),), subject="Vertrag", body=LONG).as_bytes())
+    assert sorted(long["files"]) == ["E-Mail Vertrag.pdf", "Police.pdf"]
+
+
+def test_html_mail_and_long_mail(mailbox, tmp_path):
+    from ordnung.mailpdf import html_to_text, text_pdf
+    assert html_to_text("<html><head><style>p{}</style></head><body><p>Hallo &amp; gr&uuml;&szlig;e</p>"
+                        "<p>Zeile 2</p></body></html>") == "Hallo & grüße\n\nZeile 2"
+    inbox, _ = mailbox
+    msg = _mail(pdfs=(), subject="Newsletter", body="Text")
+    msg.add_alternative("<p>Nur <b>HTML</b> zählt hier nicht</p>", subtype="html")
+    assert inbox.process(msg.as_bytes())["result"] == "accepted"
+    big = text_pdf(_mail(pdfs=(), body="Zeile\n" * 500))           # several pages, still one valid PDF
+    assert big.count(b"/Type /Page ") > 5 and big.rstrip().endswith(b"%%EOF")
+
+
+def test_file_name_and_text_are_tidied():
+    from ordnung.mailpdf import _clean, file_title
+    assert file_title("Fwd: [TEST]-Abonnement bestätigt") == "TEST-Abonnement bestätigt"
+    assert file_title("AW: WG: Re[2]: Angebot: Küche") == "Angebot - Küche"
+    assert file_title("Fwd:") == ""
+    assert _clean("Paddle\u200b.com\u00ad ok") == "Paddle.com ok"
+    assert _clean("siehe https://portal.example.com/x?token=" + "a" * 200 + " danke") == \
+        "siehe portal.example.com/… danke"
+    assert _clean("kurz https://example.com/a") == "kurz https://example.com/a"
+
+
+def test_web_pictures_only_from_the_internet():
+    from ordnung.mailpdf import _public_host
+    for host in ("localhost", "127.0.0.1", "10.10.20.20", "192.168.1.1", "169.254.169.254", "::1", "",
+                 "gibt-es-nicht.invalid"):
+        assert not _public_host(host), host
+    assert _public_host("8.8.8.8")
+
+
+def test_html_mail_keeps_its_look(mailbox, tmp_path):
+    pytest.importorskip("weasyprint")
+    from ordnung.mailpdf import html_pdf
+    from ordnung.textextract import extract_pdf
+    msg = _mail(pdfs=(), subject="Fwd: [TEST]-Abonnement bestätigt", body="Text")
+    msg.add_alternative('<html><head><style>h1{color:#123}</style><script>x()</script></head><body>'
+                        '<h1>Abonnement bestätigt</h1><img src="cid:logo"><img src="http://127.0.0.1/p.png">'
+                        '<table><tr><td>Betrag</td><td><b>117,81 €</b></td></tr></table></body></html>',
+                        subtype="html")
+    msg.get_payload()[1].add_related(b"GIF89a", "image", "gif", cid="<logo>")
+    data = html_pdf(msg)
+    assert data.startswith(b"%PDF-")
+    inbox, _ = mailbox
+    event = inbox.process(msg.as_bytes())
+    assert event["files"] == ["E-Mail TEST-Abonnement bestätigt.pdf"]
+    text = " ".join(extract_pdf(tmp_path / "mail/hanna" / event["files"][0], False, "deu", 1).text.split())
+    for word in ("Von: Hanna", "Abonnement bestätigt", "Betrag 117,81 €"):
+        assert word in text, (word, text)
+    assert "x()" not in text
+
+
+def test_layout_failure_falls_back_to_plain(monkeypatch):
+    import ordnung.mailpdf as mailpdf
+    monkeypatch.setattr(mailpdf, "html_pdf", lambda msg: 1 / 0)
+    data = mailpdf.mail_pdf(_mail(pdfs=(), body="Hallo"))
+    assert data.startswith(b"%PDF-") and b"/Courier" in data

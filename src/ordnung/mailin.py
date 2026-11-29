@@ -1,7 +1,9 @@
 """Mail inbox: PDFs mailed or forwarded to an address of its own land in the inbox.
 
 Ordnung! collects the mails from an IMAP mailbox (``eingang@…``). Only mails from
-addresses stored with an account are taken, and only their PDF attachments; the
+addresses stored with an account are taken, with their PDF attachments; the text of
+the mail becomes a PDF of its own beside them (always without attachments, with them
+only if it is longer than a line or two), to be filed or dismissed in the inbox. The
 account decides the area the documents are meant for. Everything else stays in
 the mailbox, moved to the folder "Abgelehnt", so nothing is lost and nothing
 unknown reaches the archive. Taken mails go to "Abgelegt". Refused mails are
@@ -28,9 +30,12 @@ from dataclasses import asdict, dataclass
 from email.utils import parseaddr
 from pathlib import Path
 
+from .mailpdf import body_text, file_title, mail_pdf
 from .upload import MAX_FILE_BYTES, safe_stem, store
 
 log = logging.getLogger("ordnung.mail")
+
+TEXT_WITH_ATTACHMENTS = 300      # signs of mail text before it is worth a document beside the attachments
 
 DONE_FOLDER = "Abgelegt"
 REJECT_FOLDER = "Abgelehnt"
@@ -180,6 +185,12 @@ class MailInbox:
         if self.store.load().check_auth and _auth_failed(msg):
             return {**event, "result": "rejected", "reason": "forged"}
         files = pdf_parts(msg)
+        text = body_text(msg)
+        # the text of the mail comes along as a document of its own, to be filed or dismissed: always when
+        # there is nothing else, beside attachments only when it says more than "please file this"
+        if text and (not files or len(text) >= TEXT_WITH_ATTACHMENTS):
+            files.append((safe_stem("E-Mail " + (file_title(str(msg.get("Subject", ""))) or event["from"])) + ".pdf",
+                          mail_pdf(msg, text)))
         if not files:
             return {**event, "result": "rejected", "reason": "no_pdf"}
         folder = self.target / event["area"] if event["area"] else self.target

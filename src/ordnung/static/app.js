@@ -12,6 +12,14 @@ const I18N = {
     'col.date': 'Datum', 'col.title': 'Titel', 'col.area': 'Bereich', 'sort.by': 'Nach {col} sortieren', 'home.tip': 'Zur Startansicht: alle Ordner, ohne Suche und Filter',
     'sort.best': 'Beste Treffer zuerst', 'sort.best.tip': 'Suchergebnisse nach Übereinstimmung statt nach Datum ordnen – Treffer im Titel stehen oben',
     'pv.open': 'Öffnen', 'pv.download': 'Herunterladen',
+    'dav.title': 'Upload vom Telefon (WebDAV)', 'dav.hint': 'Ein Kurzbefehl auf dem iPhone, eine WebDAV-App oder der Finder legt Dateien in den Posteingang. Die Tür nimmt nur an: Sie zeigt nichts, was im Eingang liegt, und kann nichts lesen, ändern oder löschen. Ein Upload-Schlüssel öffnet nur diese Tür, nicht die API; einer pro Person reicht für alle ihre Geräte. Fotos werden wie beim Hochladen zu PDFs.',
+    'dav.url': 'Adresse', 'dav.login': 'Anmeldung', 'dav.login.how': 'Benutzer beliebig, Passwort = Upload-Schlüssel. Oder Kopfzeile „Authorization: Bearer <Schlüssel>“.',
+    'dav.name.ph': 'Name der Person, z. B. Oliver', 'dav.add': 'Schlüssel anlegen', 'dav.area': 'Bereich', 'dav.area.none': 'Bereich: offen lassen',
+    'dav.fresh': 'Das ist der neue Upload-Schlüssel. Jetzt kopieren und im Kurzbefehl oder in der App als Passwort eintragen – er wird nur einmal gezeigt.',
+    'dav.none': 'Noch kein Upload-Schlüssel: Die Tür ist zu.', 'dav.used': '{n} Datei(en), zuletzt {when}', 'dav.unused': 'noch nichts hochgeladen',
+    'dav.renew.q': 'Neuen Schlüssel für „{name}“ erzeugen? Der bisherige geht dann sofort nicht mehr.', 'dav.del.q': 'Schlüssel „{name}“ löschen? Wer ihn nutzt, kann dann nichts mehr in den Eingang legen.',
+    'pv.share': 'Teilen', 'pv.share.tip': 'Weiterleiten, drucken oder sichern – über das Teilen-Menü des Geräts',
+    'pv.share.again': 'Jetzt teilen', 'pv.share.fail': 'Teilen ging nicht: {err}', 'pv.print': 'Drucken',
     'pv.none': 'Für diesen Dateityp gibt es keine Vorschau.',
     'pv.bottom': 'Lesebereich unten anzeigen', 'pv.right': 'Lesebereich rechts anzeigen',
     'pv.lay.bottom': 'Unten', 'pv.lay.right': 'Rechts', 'pv.trash': 'Löschen', 'pv.meta': 'Titel und Datum ändern', 'pv.gofolder': 'Im Ordnerbaum zeigen',
@@ -445,7 +453,7 @@ const I18N = {
     'usr.emails': 'E-Mail-Adressen', 'usr.emails.hint': 'Von diesen Adressen nimmt der E-Mail-Eingang PDFs an. Mehrere mit Komma trennen.',
     'usr.mailarea': 'Mails gehören zu', 'usr.mailarea.auto': 'automatisch (eigener Bereich)',
     'set.mail': 'E-Mail-Eingang',
-    'ml.intro': 'PDFs per Mail an eine eigene Adresse schicken oder weiterleiten, etwa vom iPhone. Ordnung! holt die Mails jede Minute ab und legt die PDF-Anhänge in den Posteingang. Angenommen werden nur Mails von Adressen, die bei einem Benutzer hinterlegt sind; der Benutzer bestimmt den Bereich. Alles andere bleibt im Postfach, verschoben nach „Abgelehnt“ und nach der eingestellten Frist gelöscht.',
+    'ml.intro': 'PDFs per Mail an eine eigene Adresse schicken oder weiterleiten, etwa vom iPhone. Ordnung! holt die Mails jede Minute ab und legt die PDF-Anhänge in den Posteingang, den Mailtext als eigene PDF dazu (neben Anhängen nur, wenn er mehr als ein, zwei Zeilen hat). Angenommen werden nur Mails von Adressen, die bei einem Benutzer hinterlegt sind; der Benutzer bestimmt den Bereich. Alles andere bleibt im Postfach, verschoben nach „Abgelehnt“ und nach der eingestellten Frist gelöscht.',
     'ml.enabled': 'Mails abholen', 'ml.host': 'IMAP-Server', 'ml.user': 'Benutzer', 'ml.pass': 'Passwort',
     'ml.pass.set': 'gespeichert – leer lassen = unverändert', 'ml.folder': 'Ordner im Postfach',
     'ml.auth': 'Gefälschte Absender ablehnen (SPF/DKIM/DMARC des Mailservers)',
@@ -457,7 +465,7 @@ const I18N = {
     'ml.fetch': 'Jetzt abholen', 'ml.fetch.ok': '{n} Mail(s) abgeholt, {files} PDF(s) im Posteingang.', 'ml.fetch.busy': 'Läuft gerade schon.',
     'ml.log': 'Zuletzt eingegangen', 'ml.log.none': 'Noch keine Mails abgeholt.',
     'ml.ev.ok': '{n} PDF(s) → Posteingang ({area})', 'ml.ev.unknown_sender': 'abgelehnt: unbekannter Absender',
-    'ml.ev.forged': 'abgelehnt: Absender nicht echt (SPF/DKIM)', 'ml.ev.no_pdf': 'abgelehnt: kein PDF-Anhang',
+    'ml.ev.forged': 'abgelehnt: Absender nicht echt (SPF/DKIM)', 'ml.ev.no_pdf': 'abgelehnt: weder Text noch PDF-Anhang',
     'ml.ev.error': 'Fehler, wird erneut versucht: {detail}',
     'err.invalid e-mail address': 'Keine gültige E-Mail-Adresse: {address}',
     'err.e-mail address taken': 'Die Adresse {address} gehört schon zu {name}.',
@@ -473,6 +481,14 @@ const I18N = {
     'col.date': 'Date', 'col.title': 'Title', 'col.area': 'Area', 'sort.by': 'Sort by {col}', 'home.tip': 'Back to the start: all folders, no search or filter',
     'sort.best': 'Best matches first', 'sort.best.tip': 'Order search results by match instead of date – hits in the title come first',
     'pv.open': 'Open', 'pv.download': 'Download',
+    'dav.title': 'Upload from the phone (WebDAV)', 'dav.hint': 'An iPhone shortcut, a WebDAV app or the Finder puts files into the inbox. The door only takes things in: it shows nothing of what waits in the inbox and can read, change or delete nothing. An upload key opens only this door, not the API; one per person covers all their devices. Photos become PDFs as with the upload button.',
+    'dav.url': 'Address', 'dav.login': 'Sign-in', 'dav.login.how': 'Any user name, password = upload key. Or the header “Authorization: Bearer <key>”.',
+    'dav.name.ph': 'Person’s name, e.g. Oliver', 'dav.add': 'Create key', 'dav.area': 'Area', 'dav.area.none': 'Area: leave open',
+    'dav.fresh': 'This is the new upload key. Copy it now and enter it as the password in the shortcut or app – it is shown only once.',
+    'dav.none': 'No upload key yet: the door is shut.', 'dav.used': '{n} file(s), last {when}', 'dav.unused': 'nothing uploaded yet',
+    'dav.renew.q': 'Create a new key for “{name}”? The old one stops working at once.', 'dav.del.q': 'Delete the key “{name}”? Whoever uses it can then put nothing into the inbox.',
+    'pv.share': 'Share', 'pv.share.tip': 'Forward, print or save – through the device’s share menu',
+    'pv.share.again': 'Share now', 'pv.share.fail': 'Sharing failed: {err}', 'pv.print': 'Print',
     'pv.none': 'No preview for this file type.',
     'pv.bottom': 'Show reading pane below', 'pv.right': 'Show reading pane on the right',
     'pv.lay.bottom': 'Below', 'pv.lay.right': 'Right', 'pv.trash': 'Delete', 'pv.meta': 'Change title and date', 'pv.gofolder': 'Show in the folder tree',
@@ -905,7 +921,7 @@ const I18N = {
     'usr.emails': 'E-mail addresses', 'usr.emails.hint': 'The mail inbox accepts PDFs from these addresses. Separate several with commas.',
     'usr.mailarea': 'Mails belong to', 'usr.mailarea.auto': 'automatic (own area)',
     'set.mail': 'Mail inbox',
-    'ml.intro': 'Send or forward PDFs to an address of their own, from the iPhone for example. Ordnung! collects the mails every minute and puts the PDF attachments into the inbox. Only mails from addresses stored with a user are taken; the user decides the area. Everything else stays in the mailbox, moved to “Abgelehnt” and deleted after the set number of days.',
+    'ml.intro': 'Send or forward PDFs to an address of their own, from the iPhone for example. Ordnung! collects the mails every minute and puts the PDF attachments into the inbox, with the text of the mail as a PDF of its own (beside attachments only if it is more than a line or two). Only mails from addresses stored with a user are taken; the user decides the area. Everything else stays in the mailbox, moved to “Abgelehnt” and deleted after the set number of days.',
     'ml.enabled': 'Collect mails', 'ml.host': 'IMAP server', 'ml.user': 'User', 'ml.pass': 'Password',
     'ml.pass.set': 'saved – leave empty to keep', 'ml.folder': 'Mailbox folder',
     'ml.auth': 'Refuse forged senders (SPF/DKIM/DMARC of the mail server)',
@@ -917,7 +933,7 @@ const I18N = {
     'ml.fetch': 'Collect now', 'ml.fetch.ok': '{n} mail(s) collected, {files} PDF(s) in the inbox.', 'ml.fetch.busy': 'Already running.',
     'ml.log': 'Recently received', 'ml.log.none': 'No mails collected yet.',
     'ml.ev.ok': '{n} PDF(s) → inbox ({area})', 'ml.ev.unknown_sender': 'refused: unknown sender',
-    'ml.ev.forged': 'refused: sender not genuine (SPF/DKIM)', 'ml.ev.no_pdf': 'refused: no PDF attachment',
+    'ml.ev.forged': 'refused: sender not genuine (SPF/DKIM)', 'ml.ev.no_pdf': 'refused: neither text nor a PDF attachment',
     'ml.ev.error': 'error, will be retried: {detail}',
     'err.invalid e-mail address': 'Not a valid e-mail address: {address}',
     'err.e-mail address taken': 'The address {address} already belongs to {name}.',
@@ -1080,6 +1096,7 @@ async function showApp() {
     if (store.get('lang', null) === State.me.language) { location.reload(); return; }
   }
   document.querySelectorAll('.admin-only').forEach(el => { el.hidden = !State.me.is_admin; });
+  $('btn-inbox').hidden = !writesAny();          // everyone sees the post for the areas they file into
   const areas = await api('areas');
   State.areas = areas;
   const saved = store.get('areas', null);
@@ -1540,6 +1557,7 @@ function openPreview(doc) {
   });
   $('pv-open').href = url;
   $('pv-download').href = url + '?download=true';
+  shareButtons(doc, url);
   editorButton(doc);
   $('pv-trash').hidden = !canWrite(doc);
   $('pv-meta').hidden = !canWrite(doc);
@@ -1551,6 +1569,65 @@ function openPreview(doc) {
   $('preview').hidden = false;
   $('split-preview').hidden = false;
   renderList();
+}
+
+// Share: the system's own sheet (iPhone, iPad, Android, Mac) – mail, messages, AirDrop, print, save to files.
+// Print: on a computer the PDF goes to the printer straight from a hidden frame.
+const Share = { doc: null, file: null };
+const canShareFiles = () => !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.pdf', { type: 'application/pdf' })] }));
+
+function shareName(doc) {
+  const base = (doc.title || 'Dokument').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120) || 'Dokument';
+  return `${base}.${doc.ext || 'pdf'}`;
+}
+
+function shareButtons(doc, url) {
+  Share.doc = { ...doc, url };
+  Share.file = null;
+  $('pv-share').textContent = t('pv.share');
+  $('pv-share').hidden = !canShareFiles();
+  $('pv-print').hidden = !(matchMedia('(hover: hover) and (pointer: fine)').matches && ['pdf', 'png', 'jpg', 'jpeg'].includes(doc.ext));
+}
+
+async function shareDoc() {
+  const doc = Share.doc;
+  if (!doc) return;
+  const btn = $('pv-share');
+  try {
+    if (!Share.file) {
+      btn.disabled = true;
+      const res = await fetch(doc.url, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      if (Share.doc !== doc) return;                       // another document was opened meanwhile
+      Share.file = new File([blob], shareName(doc), { type: blob.type || 'application/pdf' });
+    }
+    await navigator.share({ files: [Share.file], title: doc.title });
+  } catch (err) {
+    // Safari only opens the sheet straight after a tap; loading a large file takes longer – the file is ready now
+    if (err.name === 'NotAllowedError' && Share.file) btn.textContent = t('pv.share.again');
+    else if (err.name !== 'AbortError') toast(esc(t('pv.share.fail', { err: err.message })));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function printDoc() {
+  const doc = Share.doc;
+  if (!doc) return;
+  document.getElementById('print-frame')?.remove();
+  const frame = document.createElement('iframe');
+  frame.id = 'print-frame';
+  frame.className = 'print-frame';
+  frame.title = doc.title;
+  frame.addEventListener('load', () => {
+    setTimeout(() => {
+      try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+      catch { window.open(doc.url, '_blank', 'noopener'); }       // the browser's own viewer has a print button
+    }, 300);
+  });
+  frame.src = doc.url;
+  document.body.appendChild(frame);
 }
 
 function closePreview() {
@@ -1592,7 +1669,7 @@ function route() {
   const m = location.hash.match(/^#\/einstellungen(?:\/([a-z]+))?/);
   const r = State.me.is_admin ? location.hash.match(/^#\/regeln(?:\/(.*))?$/) : null;
   const imp = State.me.is_admin && /^#\/import/.test(location.hash);
-  const ib = State.me.is_admin && /^#\/eingang/.test(location.hash);
+  const ib = writesAny() && /^#\/eingang/.test(location.hash);
   const trash = /^#\/papierkorb/.test(location.hash);
   $('trashpage').hidden = !trash;
   const inSettings = !!m;
@@ -1623,7 +1700,7 @@ function showPane(pane) {
   if (pane === 'account') loadAccountSecurity();
   if (pane === 'security') loadSecurity();
   if (pane === 'general') $('set-theme').value = theme;
-  if (pane === 'connections') { loadApiKey(); loadMcp(); }
+  if (pane === 'connections') { loadApiKey(); loadMcp(); loadDav(); }
   const loaders = { mail: loadMail, ai: loadAI, about: loadAbout, storage: loadStorage, system: loadSystem };
   syncNeeds();
   // the loaders set the switches only once their data is in; grey out the dependent rows after that
@@ -2105,6 +2182,78 @@ function initApiKey() {
   $('api-add').addEventListener('click', add);
   $('api-name').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); add(); } });
   $('mcp-on').addEventListener('change', saveMcp);
+}
+
+// the WebDAV door for the phone (Settings → Connections): upload keys that only put files into the inbox
+function areaOptions(select, areas, value) {
+  select.innerHTML = `<option value="">${esc(t('dav.area.none'))}</option>`
+    + areas.map(a => `<option value="${esc(a)}">${esc(areaLabel(a) || a)}</option>`).join('');
+  select.value = areas.includes(value) ? value : '';
+}
+
+function showDav(state, key = '') {
+  $('dav-url').textContent = new URL('dav/', location.href.split('#')[0]).href;
+  areaOptions($('dav-area'), state.areas, $('dav-area').value);
+  $('dav-fresh').hidden = !key;
+  $('dav-key').value = key;
+  const rows = $('dav-rows');
+  rows.innerHTML = '';
+  if (!state.keys.length) {
+    rows.innerHTML = `<tr class="fd-table__row"><td class="fd-table__cell field-hint">${esc(t('dav.none'))}</td></tr>`;
+    return;
+  }
+  for (const k of state.keys) {
+    const tr = document.createElement('tr');
+    tr.className = 'fd-table__row';
+    const used = k.last ? t('dav.used', { n: k.count, when: shortTime(new Date(k.last * 1000).toISOString()) }) : t('dav.unused');
+    tr.innerHTML =
+      `<td class="fd-table__cell"><input class="fd-input dav-name" maxlength="40" value="${esc(k.name)}" aria-label="${esc(t('api.col.name'))}"></td>` +
+      `<td class="fd-table__cell"><select class="fd-input dav-area-sel" aria-label="${esc(t('dav.area'))}"></select></td>` +
+      `<td class="fd-table__cell field-hint">${esc(used)}</td>` +
+      `<td class="fd-table__cell api-actions"><button type="button" class="fd-button fd-button--transparent" data-k="renew">${esc(t('api.renew'))}</button>` +
+      `<button type="button" class="fd-button fd-button--transparent fd-button--negative" data-k="del">${esc(t('api.del'))}</button></td>`;
+    areaOptions(tr.querySelector('.dav-area-sel'), state.areas, k.area);
+    const change = async body => {
+      try { showDav(await api('dav/keys/' + k.id, { method: 'PATCH', body: JSON.stringify(body) })); setMsg($('dav-msg'), t('api.saved', { name: body.name ?? k.name }), true); }
+      catch (e) { setMsg($('dav-msg'), errText(e), false); }
+    };
+    tr.querySelector('.dav-name').addEventListener('change', ev => change({ name: ev.target.value }));
+    tr.querySelector('.dav-area-sel').addEventListener('change', ev => change({ area: ev.target.value }));
+    tr.querySelector('[data-k="renew"]').addEventListener('click', async () => {
+      if (!confirm(t('dav.renew.q', { name: k.name || '–' }))) return;
+      try { const r = await api(`dav/keys/${k.id}/renew`, { method: 'POST' }); showDav(r, r.key); }
+      catch (e) { setMsg($('dav-msg'), errText(e), false); }
+    });
+    tr.querySelector('[data-k="del"]').addEventListener('click', async () => {
+      if (!confirm(t('dav.del.q', { name: k.name || '–' }))) return;
+      try { showDav(await api('dav/keys/' + k.id, { method: 'DELETE' })); }
+      catch (e) { setMsg($('dav-msg'), errText(e), false); }
+    });
+    rows.appendChild(tr);
+  }
+}
+
+async function loadDav() {
+  $('dav-msg').textContent = '';
+  try { showDav(await api('dav')); } catch (e) { setMsg($('dav-msg'), errText(e), false); }
+}
+
+function initDav() {
+  $('dav-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('dav-key').value); toast(esc(t('api.copied')), null, 2500); }
+    catch { $('dav-key').select(); }
+  });
+  const add = async () => {
+    const name = $('dav-name').value.trim();
+    if (!name) { $('dav-name').focus(); return; }
+    try {
+      const r = await api('dav/keys', { method: 'POST', body: JSON.stringify({ name, area: $('dav-area').value }) });
+      $('dav-name').value = '';
+      showDav(r, r.key);
+    } catch (e) { setMsg($('dav-msg'), errText(e), false); }
+  };
+  $('dav-add').addEventListener('click', add);
+  $('dav-name').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); add(); } });
 }
 
 // the switch for the MCP endpoint (Settings → Connections); the assistant signs in with a key from above
@@ -2819,7 +2968,7 @@ async function loadInbox() {
   $('ib-warn').hidden = !warn;
   $('ib-warn').textContent = warn;
   $('ib-folders').innerHTML = data.folders.map(f => `<option value="${esc(f)}">`).join('');
-  $('ib-bulk').hidden = status !== 'new' || !data.archive_writable;
+  $('ib-bulk').hidden = status !== 'new' || !data.archive_writable || !State.me.is_admin;
   if (Inb.key && !data.items.some(i => i.key === Inb.key)) Inb.key = null;
   if (!Inb.key && data.items.length && window.innerWidth > 900) Inb.key = data.items[0].key;
   renderInboxList();
@@ -3469,6 +3618,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
   $('pv-close').addEventListener('click', closePreview);
+  $('pv-share').addEventListener('click', shareDoc);
+  $('pv-print').addEventListener('click', printDoc);
   $('acc-lang').value = LANG;
   $('acc-lang').addEventListener('change', async () => {
     const language = $('acc-lang').value;
@@ -3481,6 +3632,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initSecurity();
   initAutosave();
   initApiKey();
+  initDav();
   initMail();
   initDocOps();
   initMeta();

@@ -13,6 +13,7 @@ dependencies = [
     "anthropic>=2.6",
     "pillow-heif>=0.18",
     "segno>=1.6",
+    "weasyprint>=66",
 ]
 
 [project.optional-dependencies]

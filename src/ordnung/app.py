@@ -41,6 +41,7 @@ from .folders import STARTER_HOUSEHOLD, FolderError, FolderTemplate
 from .importplan import ImportPlanner
 from .inbox import AI_INSTRUCTIONS, SETTLE_SECONDS, InboxError, InboxService, inbox_prompts
 from .mailin import MailError, MailInbox, MailStore
+from .dav import DavKeys, mount as mount_dav
 from .prefs import PrefsStore
 from .rules import RuleError, RuleService, check_conditions
 from .senders import SenderBook, SenderService, describe
@@ -349,6 +350,11 @@ class ApiKeyIn(BaseModel):
     right: str = Field("write", pattern="^(read|write)$")
 
 
+class DavKeyIn(BaseModel):
+    name: str | None = Field(None, max_length=40)
+    area: str | None = Field(None, max_length=40, description="area the uploads are meant for; '' = none")
+
+
 class ApiKeyChange(BaseModel):
     name: str | None = Field(None, max_length=60)
     right: str | None = Field(None, pattern="^(read|write)$")
@@ -503,6 +509,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
                                    upload_dir=settings.data / "hochgeladen", mail_dir=settings.data / "mail")
     app.state.mail = MailInbox(MailStore(settings.data / "mail.json"), app.state.users,
                                settings.data / "mail", SETTLE_SECONDS)
+    app.state.dav = DavKeys(settings.data / "dav.json")
     app.state.last_purge = ""
     app.state.full_scan = threading.Event()
     app.state.full_scan.set()
@@ -929,12 +936,21 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
             kick(full=False)
         return result
 
+    def inbox_counts(user: User) -> dict | None:
+        """The numbers behind the inbox badge – for whoever may use the inbox."""
+        if user.is_admin:
+            return app.state.inbox.counts()
+        try:
+            return app.state.inbox.counts(inbox_scope(user))
+        except HTTPException:
+            return None
+
     @app.get("/api/status", tags=["system"])
     def status(user: User = Depends(current_user)):
         writable = path_status(str(app.state.index.archive))["writable"]
         return {**app.state.index.meta(), "readonly": not writable, "version": __version__,
                 "ocr": app.state.system.load().ocr and tesseract_available(),
-                "inbox": app.state.inbox.counts() if user.is_admin else None,
+                "inbox": inbox_counts(user),
                 "reference": app.state.reference.meta() if app.state.reference is not None and user.is_admin else None}
 
     @app.get("/api/text-errors", tags=["system"])
@@ -1771,17 +1787,58 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
     def _inbox_error(exc: Exception):
         return HTTPException(status_code=400, detail=said(exc))
 
+    # Everyone who may write to an area sees the post for it: a letter Hanna mailed in and that
+    # was recognised as hers is hers to file. Administrators see all, and keep what no area is
+    # known for, the inbox folders, the rules and "file all".
+    def inbox_scope(user: User) -> set[str] | None:
+        if user.is_admin:
+            return None
+        mine = {a for a in app.state.inbox.area_names() if user.can_write(a)}
+        if not mine:
+            raise HTTPException(status_code=403, detail="no area to file into")
+        return mine
+
+    def inbox_user(user: User = Depends(current_user)) -> User:
+        inbox_scope(user)
+        return user
+
+    def _own_item(key: str, user: User, check: bool = True) -> dict | None:
+        """The item, if it is one of the user's. With ``check`` (only guarding another call) an
+        administrator passes straight on, so the call answers as it always did."""
+        if check and user.is_admin:
+            return None
+        try:
+            item = app.state.inbox.get(key)
+        except InboxError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        scope = inbox_scope(user)
+        if scope is not None and item["area"] not in scope:
+            raise HTTPException(status_code=404, detail="unknown item")
+        return item
+
+    def upload_folder(user: User) -> Path:
+        """Where a browser upload lands: for a non-admin in the subfolder of their own area, so
+        it shows up in their inbox (and the inbox suggests that area)."""
+        scope = inbox_scope(user)
+        base = settings.data / "hochgeladen"
+        if scope is None:
+            return base
+        account = app.state.users.get(user.name)
+        own = account.own_area() if account else ""
+        return base / (own if own in scope else sorted(scope, key=str.casefold)[0])
+
     @app.get("/api/inbox", tags=["inbox"])
     def inbox_list(status: str = Query("new", pattern="^(new|filed|dismissed)$"),
-                   user: User = Depends(require_admin)):
-        return {"items": app.state.inbox.items(status), "counts": app.state.inbox.counts(),
+                   user: User = Depends(inbox_user)):
+        scope = inbox_scope(user)
+        return {"items": app.state.inbox.items(status, scope), "counts": app.state.inbox.counts(scope),
                 "archive_writable": path_status(str(app.state.index.archive))["writable"],
                 "inboxes": [{"id": i.id, "name": i.name, "area": i.area, "enabled": i.enabled,
                              "after_import": i.after_import, "delete_days": i.delete_days,
                              "status": path_status(i.path)}
-                            for i in app.state.storage.load().inboxes],
+                            for i in app.state.storage.load().inboxes] if scope is None else [],
                 "folders": sorted(app.state.folders.effective(), key=str.casefold),
-                "areas": sorted(app.state.inbox.area_names())}
+                "areas": sorted(app.state.inbox.area_names() if scope is None else scope)}
 
     @app.post("/api/inbox/rescan", tags=["inbox"])
     def inbox_rescan(user: User = Depends(require_admin)):
@@ -1798,14 +1855,12 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         return result
 
     @app.get("/api/inbox/{key}", tags=["inbox"])
-    def inbox_item(key: str, user: User = Depends(require_admin)):
-        try:
-            return app.state.inbox.get(key)
-        except InboxError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
+    def inbox_item(key: str, user: User = Depends(inbox_user)):
+        return _own_item(key, user, check=False)
 
     @app.get("/api/inbox/{key}/file", tags=["inbox"])
-    def inbox_file(key: str, user: User = Depends(require_admin)):
+    def inbox_file(key: str, user: User = Depends(inbox_user)):
+        _own_item(key, user)
         try:
             path, ext = app.state.inbox.path_of(key)
         except InboxError as exc:
@@ -1814,11 +1869,15 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
                             filename=path.name, content_disposition_type="inline")
 
     @app.get("/api/inbox/{key}/text", tags=["inbox"], response_class=PlainTextResponse)
-    def inbox_text(key: str, user: User = Depends(require_admin)):
+    def inbox_text(key: str, user: User = Depends(inbox_user)):
+        _own_item(key, user)
         return app.state.inbox.text(key)
 
     @app.post("/api/inbox/{key}/file", tags=["inbox"])
-    def inbox_do_file(key: str, body: FileIn, user: User = Depends(require_admin)):
+    def inbox_do_file(key: str, body: FileIn, user: User = Depends(inbox_user)):
+        _own_item(key, user)
+        if not user.can_write((body.area or "").strip()):
+            raise HTTPException(status_code=403, detail="no write access to this area")
         try:
             [clean_tag(t) for t in body.tags]          # refuse bad tags before anything is copied
         except TagError as exc:
@@ -1843,7 +1902,9 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         try:
             folder = "/".join(result["path"].split("/")[1:-1])
             text = app.state.index.document_text(result["sha256"])
-            result["proposal"] = app.state.senders.propose(text, folder, allowed_areas(user)) if folder else None
+            # making the rule is for administrators: nobody else is asked
+            result["proposal"] = (app.state.senders.propose(text, folder, allowed_areas(user))
+                                  if folder and user.is_admin else None)
         except Exception:  # noqa: BLE001
             log.exception("rule proposal failed")
             result["proposal"] = None
@@ -1851,21 +1912,74 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         return result
 
     @app.post("/api/inbox/upload", tags=["inbox"], status_code=201)
-    def inbox_upload(body: UploadIn, user: User = Depends(require_admin)):
+    def inbox_upload(body: UploadIn, user: User = Depends(inbox_user)):
         """Files from the browser (iPhone camera too). Photos become PDFs; ``combine`` makes one document."""
         from .inbox import SETTLE_SECONDS
         from .upload import UploadError, prepare, store
         try:
             files = [(f.name, base64.b64decode(f.data, validate=True)) for f in body.files]
-            names = store(settings.data / "hochgeladen", prepare(files, body.combine), SETTLE_SECONDS)
+            names = store(upload_folder(user), prepare(files, body.combine), SETTLE_SECONDS)
         except (UploadError, binascii.Error, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         app.state.inbox.scan()
         kick(full=False)                 # read the text right away
         return {"names": names}
 
+    # ---------------------------------------------- the WebDAV door for the phone (Settings → Connections)
+
+    def dav_state() -> dict:
+        return {"path": "/dav/", "keys": app.state.dav.public(),
+                "areas": sorted(app.state.inbox.area_names(), key=str.casefold)}
+
+    def dav_area(area: str | None) -> str | None:
+        if area and area not in app.state.inbox.area_names():
+            raise HTTPException(status_code=404, detail="unknown area")
+        return area
+
+    @app.get("/api/dav", tags=["inbox"])
+    def get_dav(user: User = Depends(require_admin)):
+        """The upload door: an iPhone shortcut, a WebDAV app or the Finder puts files into the inbox
+        with an upload key. The key opens only this door, never the API."""
+        return dav_state()
+
+    @app.post("/api/dav/keys", tags=["inbox"], status_code=201)
+    def add_dav_key(body: DavKeyIn, user: User = Depends(require_admin)):
+        """A new upload key – shown this once, only its hash is kept."""
+        key_id, key = app.state.dav.new_key(body.name or "", dav_area(body.area) or "")
+        return {**dav_state(), "key": key, "key_id": key_id}
+
+    @app.patch("/api/dav/keys/{key_id}", tags=["inbox"])
+    def change_dav_key(key_id: str, body: DavKeyIn, user: User = Depends(require_admin)):
+        try:
+            app.state.dav.change_key(key_id, body.name, dav_area(body.area) if body.area else body.area)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="unknown key") from None
+        return dav_state()
+
+    @app.post("/api/dav/keys/{key_id}/renew", tags=["inbox"])
+    def renew_dav_key(key_id: str, user: User = Depends(require_admin)):
+        """A new key in place of this one, which stops working at once."""
+        try:
+            key_id, key = app.state.dav.new_key(key_id=key_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="unknown key") from None
+        return {**dav_state(), "key": key, "key_id": key_id}
+
+    @app.delete("/api/dav/keys/{key_id}", tags=["inbox"])
+    def delete_dav_key(key_id: str, user: User = Depends(require_admin)):
+        app.state.dav.drop_key(key_id)
+        return dav_state()
+
+    def dav_arrived() -> None:
+        app.state.inbox.scan()           # as with the upload button: in the inbox at once
+        kick(full=False)                 # and the text read right away
+
+    mount_dav(app, app.state.dav, settings.data / "hochgeladen", settings.data / ".dav-temp", SETTLE_SECONDS,
+              client_ip, app.state.inbox.area_names, dav_arrived)
+
     @app.post("/api/inbox/{key}/ai", tags=["inbox"])
-    def inbox_ai(key: str, body: InboxAIIn | None = None, user: User = Depends(require_admin)):
+    def inbox_ai(key: str, body: InboxAIIn | None = None, user: User = Depends(inbox_user)):
+        _own_item(key, user)
         try:
             return app.state.inbox.ask_ai(key, app.state.ai, body.instructions if body else None,
                                           body.prompt if body else None)
@@ -1873,7 +1987,8 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
             raise _inbox_error(exc) from exc
 
     @app.post("/api/inbox/{key}/dismiss", tags=["inbox"])
-    def inbox_dismiss(key: str, body: DismissIn, user: User = Depends(require_admin)):
+    def inbox_dismiss(key: str, body: DismissIn, user: User = Depends(inbox_user)):
+        _own_item(key, user)
         try:
             app.state.inbox.dismiss(key, body.dismissed)
         except InboxError as exc:
@@ -1881,7 +1996,8 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         return {"ok": True}
 
     @app.delete("/api/inbox/{key}", tags=["inbox"])
-    def inbox_delete(key: str, user: User = Depends(require_admin)):
+    def inbox_delete(key: str, user: User = Depends(inbox_user)):
+        _own_item(key, user)
         try:
             app.state.inbox.delete(key)
         except InboxError as exc:
@@ -2007,7 +2123,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
     # Outermost layer: the client address and scheme come from X-Forwarded-For/-Proto only when the
     # connection itself comes from a trusted proxy, and then from the rightmost entry that is not one
     # of them. Trusting everybody would let anyone on the internet claim a home address.
-    app.add_middleware(BodyLimit, limit=max(1, settings.max_upload_mb) * 1024 * 1024)
+    app.add_middleware(BodyLimit, limit=max(1, settings.max_upload_mb) * 1024 * 1024, skip=("/dav",))
     app.add_middleware(ProxyHeadersMiddleware,
                        trusted_hosts=settings.trusted_proxies or ", ".join(DEFAULT_INTERNAL))
     app.mount("/", StaticFiles(directory=STATIC, html=True), name="ui")

@@ -69,11 +69,11 @@
                data-i18n-placeholder="search.placeholder" placeholder="Suchen …">
       </div>
       <div class="fd-shellbar__group fd-shellbar__group--actions">
-        <button id="btn-theme" class="fd-button fd-shellbar__button" type="button" aria-label="Theme">&#9680;</button>
+        <button id="btn-theme" class="fd-button fd-shellbar__button not-mobile" type="button" aria-label="Theme">&#9680;</button>
         <button id="btn-update" class="fd-button fd-shellbar__button upd-btn" type="button" hidden></button>
-        <a id="btn-inbox" class="fd-button fd-shellbar__button admin-only" href="#/eingang"><span data-i18n="ib.short">Eingang</span><span id="ib-badge" class="ib-badge" hidden></span></a>
-        <a id="btn-import" class="fd-button fd-shellbar__button admin-only" href="#/import" data-i18n="imp.title">Import</a>
-        <a id="btn-rules" class="fd-button fd-shellbar__button admin-only" href="#/regeln" data-i18n="rules.title">Regeln</a>
+        <a id="btn-inbox" class="fd-button fd-shellbar__button" hidden href="#/eingang" data-i18n-title="ib.title" title="Posteingang"><span class="shell-label" data-i18n="ib.short">Eingang</span><svg class="shell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13h4.5l1.5 2.5h5l1.5-2.5h4.5M3.5 13l2.8-7.5h11.4l2.8 7.5v6H3.5z"/></svg><span id="ib-badge" class="ib-badge" hidden></span></a>
+        <a id="btn-import" class="fd-button fd-shellbar__button admin-only" href="#/import" data-i18n-title="imp.title" title="Import"><span class="shell-label" data-i18n="imp.title">Import</span><svg class="shell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m-4-4 4 4 4-4M4.5 15v4.5h15V15"/></svg></a>
+        <a id="btn-rules" class="fd-button fd-shellbar__button admin-only" href="#/regeln" data-i18n-title="rules.title" title="Regeln"><span class="shell-label" data-i18n="rules.title">Regeln</span><svg class="shell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h10m4 0h2M4 12h3m4 0h9M4 17.5h8m4 0h4M16 4.5v4M9 10v4M14 15.5v4"/></svg></a>
         <a id="btn-settings" class="fd-button fd-shellbar__button" href="#/einstellungen/konto" aria-label="Einstellungen" data-i18n-title="set.title">&#9881;</a>
         <button id="btn-logout" class="fd-button fd-shellbar__button" type="button" data-i18n="app.logout">Abmelden</button>
       </div>
@@ -180,6 +180,8 @@
           <button id="pv-dup" class="fd-button" type="button" hidden data-i18n="pv.dup">Duplizieren</button>
           <a id="pv-open" class="fd-button" target="_blank" rel="noopener" data-i18n="pv.open">Öffnen</a>
           <a id="pv-download" class="fd-button" data-i18n="pv.download">Herunterladen</a>
+          <button id="pv-share" class="fd-button" type="button" hidden data-i18n="pv.share" data-i18n-title="pv.share.tip" title="Weiterleiten, drucken, sichern …">Teilen</button>
+          <button id="pv-print" class="fd-button" type="button" hidden data-i18n="pv.print">Drucken</button>
           <button id="pv-trash" class="fd-button pv-trash" type="button" hidden data-i18n="pv.trash">Löschen</button>
           <button id="pv-layout" class="fd-button fd-button--transparent pv-layout" type="button"></button>
           <button id="pv-close" class="fd-button fd-button--transparent" type="button" aria-label="Schließen">&#10005;</button>
@@ -289,7 +291,7 @@
             <option value="filed" data-i18n="ib.s.filed">Abgelegt (Original im Eingang)</option>
             <option value="dismissed" data-i18n="ib.s.dismissed">Verworfen</option>
           </select>
-          <button id="ib-rescan" class="fd-button fd-button--transparent" type="button" data-i18n-title="ib.rescan" aria-label="Eingang neu lesen">&#8635;</button>
+          <button id="ib-rescan" class="fd-button fd-button--transparent admin-only" type="button" data-i18n-title="ib.rescan" aria-label="Eingang neu lesen">&#8635;</button>
           <button id="ib-upload" class="fd-button fd-button--emphasized ib-upload" type="button" data-i18n="ib.up" data-i18n-title="ib.up.title">⬆ Hochladen</button>
           <input id="ib-file" type="file" multiple hidden
                  accept="application/pdf,image/*,.heic,.heif,.pdf,.jpg,.jpeg,.png,.tif,.tiff,.docx,.txt">
@@ -870,6 +872,33 @@
               <pre class="api-example"><code id="api-example"></code></pre>
             </div>
             <p id="api-msg" class="form-msg"></p>
+
+            <div class="set-sub dav-card">
+              <h4 class="fd-title fd-title--h5 set-subtitle" data-i18n="dav.title">Upload vom Telefon (WebDAV)</h4>
+              <p class="set-intro" data-i18n="dav.hint">Ein Kurzbefehl auf dem iPhone, eine WebDAV-App oder der Finder legt Dateien in den Posteingang. Die Tür nimmt nur an: Sie zeigt nichts, was im Eingang liegt, und kann nichts lesen, ändern oder löschen. Ein Upload-Schlüssel öffnet nur diese Tür, nicht die API. Fotos werden wie beim Hochladen zu PDFs.</p>
+              <div class="set-row">
+                <span class="fd-form-label" data-i18n="dav.url">Adresse</span>
+                <div class="set-field"><code id="dav-url"></code></div>
+              </div>
+              <div class="set-row">
+                <span class="fd-form-label" data-i18n="dav.login">Anmeldung</span>
+                <div class="set-field"><span data-i18n="dav.login.how">Benutzer beliebig, Passwort = Upload-Schlüssel. Oder Kopfzeile „Authorization: Bearer &lt;Schlüssel&gt;“.</span></div>
+              </div>
+              <table class="fd-table api-keys"><tbody id="dav-rows" class="fd-table__body"></tbody></table>
+              <div class="inline api-new">
+                <input id="dav-name" class="fd-input" maxlength="40" autocomplete="off" data-i18n-placeholder="dav.name.ph" placeholder="Name der Person, z. B. Oliver">
+                <select id="dav-area" class="fd-input"></select>
+                <button id="dav-add" class="fd-button" type="button" data-i18n="dav.add">Schlüssel anlegen</button>
+              </div>
+              <div id="dav-fresh" class="api-fresh" hidden>
+                <p class="field-hint" data-i18n="dav.fresh">Das ist der neue Upload-Schlüssel. Jetzt kopieren und im Kurzbefehl oder in der App als Passwort eintragen – er wird nur einmal gezeigt.</p>
+                <div class="inline api-key-row">
+                  <input class="fd-input api-key" id="dav-key" type="text" readonly autocomplete="off" spellcheck="false" data-bwignore="true" data-1p-ignore="true" data-lpignore="true" data-form-type="other">
+                  <button id="dav-copy" class="fd-button" type="button" data-i18n="api.copy">Kopieren</button>
+                </div>
+              </div>
+              <p id="dav-msg" class="form-msg"></p>
+            </div>
 
             <div class="set-sub mcp-card">
               <h4 class="fd-title fd-title--h5 set-subtitle" data-i18n="mcp.title">Zugang für KI-Assistenten (MCP)</h4>

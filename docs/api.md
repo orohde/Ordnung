@@ -25,6 +25,23 @@ Der MCP-Zugang ist bei einer frischen Installation aus; ein Administrator schalt
 
 Werkzeuge: Bereiche, Ordner, Tags, Mappen und Papierkorb auflisten, suchen (mit Bereich, Ordner, Tags, Zeitraum), Dokument mit erkanntem Text lesen, Tags setzen oder ändern, Titel und Datum ändern, verschieben, Mappe anlegen, in den Papierkorb legen und zurückholen. Mit einem Administrator-Schlüssel zusätzlich: Posteingang ansehen, einsortieren oder beiseitelegen, Absender auflisten. Ein Schlüssel mit Leserecht bekommt keine schreibenden Werkzeuge angeboten. Endgültig gelöscht wird über MCP nichts, und Einstellungen (Benutzer, Sicherheit, Ablage, Regeln) bleiben der Oberfläche vorbehalten.
 
+## Upload vom Telefon (WebDAV)
+
+Für Kurzbefehle, WebDAV-Apps und den Finder gibt es eine eigene Tür unter `/dav/`. Sie nimmt nur
+Dateien an (PDF, Fotos inkl. HEIC, docx, txt; Fotos werden zu PDFs) und legt sie in den Posteingang.
+Sie zeigt nichts von dem, was dort liegt, und kann nichts lesen, ändern oder löschen.
+
+Angemeldet wird mit einem **Upload-Schlüssel** (Einstellungen → Verbindungen), nicht mit einem
+API-Schlüssel: als Passwort mit beliebigem Benutzernamen oder als `Authorization: Bearer <Schlüssel>`.
+Ein Upload-Schlüssel öffnet nur diese Tür; einer pro Person reicht für alle ihre Geräte. Kommt die Datei ohne Namen (`PUT /dav/`) oder ohne bekannte Endung, erkennt die Tür PDF und Fotos am Inhalt und vergibt den Namen selbst. Hat er einen Bereich, schlägt der Posteingang diesen vor.
+
+```bash
+curl -T Brief.pdf -H "Authorization: Bearer $UPLOAD_KEY" https://ordnung.example/dav/Brief.pdf
+```
+
+Verwaltet werden die Schlüssel unter `GET /api/dav`, `POST /api/dav/keys`, `PATCH`/`DELETE /api/dav/keys/{id}`
+und `POST /api/dav/keys/{id}/renew` (nur Admin).
+
 ## Die wichtigsten Endpunkte
 
 Dokumente haben eine `id` (die Kurz-ID aus dem Dateinamen). Bereiche heißen wie ihre Ordner (`oliver`, `gemeinsam` …), Ordner sind Pfade darunter (`Versicherungen/Cosmos/KFZ`).

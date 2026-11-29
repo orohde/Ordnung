@@ -436,9 +436,24 @@ class InboxService:
 
     # ----------------------------------------------------------------- read
 
-    def _public(self, row: sqlite3.Row, inboxes: dict[str, Inbox]) -> dict:
+    @staticmethod
+    def _area(row: sqlite3.Row, inbox: Inbox | None, names: set[str]) -> str:
+        """The area an item belongs to – who may see it in the inbox. Filed: where it went; else
+        the suggestion; while its text is still being read, the inbox's area or its subfolder."""
+        if row["status"] == "filed" and row["filed_path"]:
+            return row["filed_path"].split("/")[0]
+        sugg = json.loads(row["sugg"]) if row["sugg"] else None
+        if sugg is not None:
+            return sugg.get("area") or ""
+        if inbox and inbox.area:
+            return inbox.area
+        first = row["rel"].split("/")[0] if "/" in row["rel"] else ""
+        return first if first in names else ""
+
+    def _public(self, row: sqlite3.Row, inboxes: dict[str, Inbox], names: set[str] | None = None) -> dict:
         inbox = inboxes.get(row["inbox"])
         return {
+            "area": self._area(row, inbox, names if names is not None else self.area_names()),
             "key": row["key"], "inbox": row["inbox"], "inbox_name": inbox.name if inbox else "",
             "rel": row["rel"], "name": row["name"], "ext": row["ext"], "size": row["size"],
             "status": row["status"], "added": row["added"], "filed_path": row["filed_path"],
@@ -449,14 +464,26 @@ class InboxService:
             "suggestion": json.loads(row["sugg"]) if row["sugg"] else None,
         }
 
-    def items(self, status: str = "new") -> list[dict]:
+    def items(self, status: str = "new", areas: set[str] | None = None) -> list[dict]:
+        """The items with this status; with ``areas`` only those belonging to one of them."""
         self.refresh()
         inboxes = {i.id: i for i in self.inboxes(False)}
+        names = self.area_names()
         with self.connect() as con:
             rows = con.execute("SELECT * FROM items WHERE status=? ORDER BY inbox, rel", (status,)).fetchall()
-        return [self._public(r, inboxes) for r in rows]
+        found = [self._public(r, inboxes, names) for r in rows]
+        return found if areas is None else [i for i in found if i["area"] in areas]
 
-    def counts(self) -> dict:
+    def counts(self, areas: set[str] | None = None) -> dict:
+        if areas is not None:
+            inboxes = {i.id: i for i in self.inboxes(False)}
+            names = self.area_names()
+            with self.connect() as con:
+                rows = con.execute("SELECT * FROM items").fetchall()
+            mine = [r for r in rows if self._area(r, inboxes.get(r["inbox"]), names) in areas]
+            seen = Counter(r["status"] for r in mine)
+            return {"new": seen["new"], "filed": seen["filed"], "dismissed": seen["dismissed"],
+                    "reading": sum(1 for r in mine if r["status"] == "new" and r["body"] is None)}
         with self.connect() as con:
             rows = dict(con.execute("SELECT status, COUNT(*) FROM items GROUP BY status").fetchall())
             pending = con.execute("SELECT COUNT(*) FROM items WHERE status='new' AND body IS NULL").fetchone()[0]
