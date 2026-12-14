@@ -133,6 +133,9 @@
           <span id="list-mappe-actions" class="mappe-actions" hidden>
             <a id="mappe-zip" class="fd-button fd-button--transparent" data-i18n="mp.zip">ZIP herunterladen</a>
             <a id="mappe-pdf" class="fd-button fd-button--transparent" data-i18n="mp.pdf">Als eine PDF</a>
+            <button id="mappe-auf" class="fd-button fd-button--transparent" type="button" data-i18n="auf.btn">Aufstellung</button>
+            <button id="steuer-props" class="fd-button fd-button--emphasized" type="button" hidden></button>
+            <button id="steuer-done" class="fd-button fd-button--transparent" type="button" data-i18n="stx.done" hidden>Steuer erledigt</button>
           </span>
         </div>
         <div id="bulk" class="bulk" hidden>
@@ -187,6 +190,10 @@
           <button id="pv-close" class="fd-button fd-button--transparent" type="button" aria-label="Schließen">&#10005;</button>
         </div>
         <div id="pv-tags" class="tag-edit pv-tags"></div>
+        <details id="pv-felder" class="pv-felder" hidden>
+          <summary><span data-i18n="fld.title">Felder</span> <span id="pv-felder-sum" class="pv-felder__sum"></span></summary>
+          <div id="pv-felder-body" class="pv-felder__body"></div>
+        </details>
         <div id="pv-body" class="preview__body"></div>
       </section>
       </div>
@@ -329,6 +336,8 @@
               <input class="fd-input" id="ib-date" type="date">
               <span class="fd-form-label" data-i18n="tags.title">Tags</span>
               <div id="ib-tags" class="tag-edit"></div>
+              <span id="ib-felder-label" class="fd-form-label" data-i18n="fld.title" hidden>Felder</span>
+              <div id="ib-felder" class="ib-felder" hidden></div>
               <span class="fd-form-label" data-i18n="ib.name">Dateiname</span>
               <span id="ib-filename" class="mono ib-filename"></span>
             </div>
@@ -342,6 +351,7 @@
               <button id="ib-submit" class="fd-button fd-button--emphasized" type="submit" data-i18n="ib.file">Ablegen</button>
             </div>
           </form>
+          <div class="splitter" id="split-ib-form" role="separator" aria-orientation="vertical"></div>
           <div id="ib-preview" class="ib-preview"></div>
           <dialog id="ai-dlg" class="ai-dlg" aria-labelledby="ai-dlg-title">
             <form method="dialog" class="ai-dlg-form">
@@ -378,6 +388,8 @@
         <p id="trash-rule" class="set-hint"></p>
       </div>
     </div>
+
+    <!-- ============================== Fristen & Verträge ============================== -->
 
     <!-- ============================== Import planner ============================== -->
     <div id="importpage" class="rules" hidden>
@@ -416,6 +428,7 @@
         <a class="set-link admin-only" href="#/einstellungen/email" data-pane="mail" data-i18n="set.mail">E-Mail-Eingang</a>
         <a class="set-link admin-only" href="#/einstellungen/benutzer" data-pane="users" data-i18n="set.users">Benutzer</a>
         <a class="set-link admin-only" href="#/einstellungen/ki" data-pane="ai" data-i18n="set.ai">KI</a>
+        <a class="set-link admin-only" href="#/einstellungen/steuer" data-pane="steuer" data-i18n="set.steuer">Steuer</a>
         <a class="set-link admin-only" href="#/einstellungen/verbindungen" data-pane="connections" data-i18n="set.connections">Verbindungen</a>
         <a class="set-link admin-only" href="#/einstellungen/sicherheit" data-pane="security" data-i18n="set.security">Sicherheit</a>
         <a class="set-link admin-only" href="#/einstellungen/system" data-pane="system" data-i18n="set.system">System</a>
@@ -860,6 +873,7 @@
               <select id="api-right" class="fd-input">
                 <option value="write" data-i18n="api.right.write">Lesen und schreiben</option>
                 <option value="read" data-i18n="api.right.read">Nur lesen</option>
+                <option value="app" data-i18n="api.right.app">Andere App (Wissen!): Aufstellungen, Fristen und Verträge, im Namen einer Person</option>
               </select>
               <button id="api-add" class="fd-button fd-button--emphasized" type="button" data-i18n="api.add">Schlüssel anlegen</button>
             </div>
@@ -1027,6 +1041,29 @@
           </div>
         </section>
 
+        <!-- ---------------------------------------------------------------- Steuer -->
+        <section class="set-pane" data-pane="steuer" hidden>
+          <h3 class="fd-title fd-title--h4" data-i18n="set.steuer">Steuer</h3>
+          <p class="set-intro" data-i18n="stx.intro">Ein Steuerfall ist eine Steuererklärung. Er sammelt aus den gewählten Bereichen, und jedes Jahr bekommt er eine eigene Mappe. Ordnung! schlägt großzügig vor, du sagst Ja oder Nein.</p>
+          <div class="card">
+            <div id="stx-faelle" class="stx-faelle"></div>
+            <p><button id="stx-add" class="fd-button fd-button--transparent" type="button" data-i18n="stx.add">+ Steuerfall</button></p>
+            <div class="set-row set-row--check">
+              <label class="fd-form-label" for="stx-ki" data-i18n="stx.ki">KI sucht zusätzlich nach Belegen</label>
+              <div class="set-field"><input type="checkbox" id="stx-ki"></div>
+              <p class="set-hint" data-i18n="stx.ki.hint">Nur wenn die KI unter „KI“ eingeschaltet ist. Sie sieht nur Dokumente, die keine Regel vorgeschlagen hat, jedes einmal.</p>
+            </div>
+            <div class="form-actions">
+              <span id="stx-msg" class="form-msg"></span>
+              <button id="stx-save" class="fd-button fd-button--emphasized" type="button" data-i18n="btn.save">Speichern</button>
+            </div>
+          </div>
+          <div class="card">
+            <h4 class="fd-title fd-title--h5" data-i18n="stx.closed">Erledigte Jahre</h4>
+            <div id="stx-closed"></div>
+          </div>
+        </section>
+
         <!-- ---------------------------------------------------------------- Über -->
         <section class="set-pane" data-pane="about" hidden>
           <h3 class="fd-title fd-title--h4" data-i18n="set.about">Über</h3>
@@ -1064,6 +1101,44 @@
       </div>
     </div>
   </section>
+
+  <dialog id="stx-dlg" class="ai-dlg stx-dlg" aria-labelledby="stx-dlg-title">
+    <div class="ai-dlg-form">
+      <h4 id="stx-dlg-title" class="fd-title fd-title--h5"></h4>
+      <p class="set-hint" data-i18n="stx.dlg.hint">Ja legt das Dokument in die Mappe, Nein schlägt es nicht wieder vor. Die Dokumente bleiben, wo sie sind.</p>
+      <div class="inline stx-tools">
+        <button id="stx-all" class="fd-button" type="button" data-i18n="stx.all">Alle übernehmen</button>
+        <button id="stx-ai" class="fd-button fd-button--transparent" type="button" data-i18n="stx.ai">KI suchen lassen</button>
+        <span id="stx-dlg-msg" class="form-msg"></span>
+      </div>
+      <div id="stx-list" class="stx-list"></div>
+      <details id="stx-declined-box">
+        <summary data-i18n="stx.declined">Abgelehnt</summary>
+        <div id="stx-declined" class="stx-list"></div>
+      </details>
+      <div class="form-actions">
+        <button id="stx-close" class="fd-button fd-button--emphasized" type="button" data-i18n="stx.close">Fertig</button>
+      </div>
+    </div>
+  </dialog>
+
+
+  <dialog id="auf-dlg" class="ai-dlg stx-dlg auf-dlg" aria-labelledby="auf-dlg-title">
+    <div class="ai-dlg-form">
+      <h4 id="auf-dlg-title" class="fd-title fd-title--h5"></h4>
+      <div class="inline stx-tools">
+        <select id="auf-filter" class="fd-input auf-filter" aria-label="Filter"></select>
+        <a id="auf-csv" class="fd-button fd-button--transparent" data-i18n="auf.csv">Als CSV</a>
+        <button id="auf-ki" class="fd-button fd-button--transparent" type="button" hidden></button>
+        <span id="auf-msg" class="form-msg"></span>
+      </div>
+      <p id="auf-empty" class="set-hint" hidden></p>
+      <div class="auf-wrap"><table id="auf-table" class="auf-table"></table></div>
+      <div class="form-actions">
+        <button id="auf-close" class="fd-button fd-button--emphasized" type="button" data-i18n="stx.close">Fertig</button>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="mp-dlg" class="ai-dlg ed-dlg" aria-labelledby="mp-dlg-title">
     <form id="mp-form" class="ai-dlg-form">

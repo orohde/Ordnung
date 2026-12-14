@@ -7,22 +7,26 @@ import binascii
 import re
 import shutil
 import functools
+import json
 import logging
 import os
 import sqlite3
 import threading
 import time
+from datetime import date as _date
+from decimal import Decimal
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from . import __version__, outbound
 from .ai import AIError, AIService
+from .changes import Changes, topics_for
 from .apikeys import ApiKeyStore, KeyError_
 from .altablage import ALT, cutoff, from_alt, is_alt, prune_empty
 from .auth import (User, client_ip, cookie_name, current_user, is_external, is_https,
@@ -35,6 +39,12 @@ from .docops import purge_trash, trash_file, trash_list
 from .docops import restore as restore_doc
 from .docops import trash as trash_doc
 from .editor import EditorError, SignatureStore, save_beside
+from .felder import FelderError, FelderStore
+from . import fristen as fristen_mod
+from .fristen import HaushaltStore
+from .felder import parse_ai as parse_felder
+from .felder import vorlagen as felder_vorlagen
+from .felder import AI_FIELDS_FORMAT, AI_FIELDS_HINT
 from .index import Index
 from .textextract import extract, render_thumb, tesseract_available
 from .folders import STARTER_HOUSEHOLD, FolderError, FolderTemplate
@@ -47,6 +57,8 @@ from .rules import RuleError, RuleService, check_conditions
 from .senders import SenderBook, SenderService, describe
 from .system import SystemConfig, SystemStore
 from .versionspruefung import UpdateCheck
+from .successors import SuccessorStore
+from .steuer import SteuerError, SteuerService, SteuerStore
 from .tags import TagError, TagStore
 from .tags import clean as clean_tag
 from .storage import StorageError, StorageService, path_status
@@ -251,6 +263,50 @@ class MappeChange(BaseModel):
     area: str | None = Field(None, max_length=64)
 
 
+class SteuerFallIn(BaseModel):
+    id: str | None = Field(None, max_length=60)
+    name: str = Field(max_length=25)
+    areas: list[str] = Field(max_length=50)
+    area: str | None = Field(None, max_length=64)
+
+
+class HaushaltIn(BaseModel):
+    name: str = Field(max_length=60)
+    areas: list[str] = Field(max_length=40)
+
+
+class VertragOrdnerIn(BaseModel):
+    area: str = Field(max_length=60)
+    folder: str = Field(max_length=500)
+    kein_vertrag: bool = True
+
+
+class HaushalteIn(BaseModel):
+    haushalte: list[HaushaltIn] = Field(max_length=20)
+
+
+class SteuerSetupIn(BaseModel):
+    faelle: list[SteuerFallIn] = Field(max_length=20)
+    ki: bool | None = None
+
+
+class SteuerYearIn(BaseModel):
+    fall: str = Field(max_length=60)
+    jahr: int = Field(ge=1900, le=2200)
+
+
+class SteuerDecideIn(SteuerYearIn):
+    ids: list[str] = Field(min_length=1, max_length=2000)
+    status: str = Field(pattern="^(ja|nein|offen)$", description="ja: into the Mappe, nein: never again, offen: forget")
+    bereich: str | None = Field(None, max_length=30)
+    to_fall: str | None = Field(None, max_length=60, description="put it into another case's Mappe")
+
+
+class SteuerBereichIn(BaseModel):
+    id: str = Field(max_length=100)
+    bereich: str = Field(max_length=30)
+
+
 class ConditionIn(BaseModel):
     type: str
     value: str
@@ -326,6 +382,17 @@ class TagsIn(BaseModel):
     tags: list[str]
 
 
+class FelderIn(BaseModel):
+    vorlage: str | None = Field(None, max_length=40)
+    werte: dict[str, str | int | float | None] = Field(default_factory=dict, max_length=40)
+    quelle: dict[str, str] = Field(default_factory=dict, max_length=40)   # hand | ki; missing = hand
+    zusatz: dict[str, dict] | list[dict] | None = Field(None, max_length=40)    # free fields: name -> {typ}
+
+
+class FelderConfirmIn(BaseModel):
+    felder: list[str] | None = Field(None, max_length=40)    # none given: all
+
+
 class TagChangeIn(BaseModel):
     ids: list[str] = Field(max_length=5000)
     add: list[str] = Field(default_factory=list)
@@ -347,7 +414,7 @@ class PasswordChange(BaseModel):
 
 class ApiKeyIn(BaseModel):
     name: str = Field(max_length=60)
-    right: str = Field("write", pattern="^(read|write)$")
+    right: str = Field("write", pattern="^(read|write|app)$")
 
 
 class DavKeyIn(BaseModel):
@@ -357,7 +424,7 @@ class DavKeyIn(BaseModel):
 
 class ApiKeyChange(BaseModel):
     name: str | None = Field(None, max_length=60)
-    right: str | None = Field(None, pattern="^(read|write)$")
+    right: str | None = Field(None, pattern="^(read|write|app)$")
 
 
 INBOX_SECONDS = 60
@@ -395,7 +462,10 @@ def _worker(app: FastAPI, stop: threading.Event) -> None:
                 app.state.full_scan.clear()
                 last_full = time.time()
                 index: Index = app.state.index
-                log.info("scan: %s", index.scan())
+                scanned = index.scan()
+                log.info("scan: %s", scanned)
+                if scanned.get("added") or scanned.get("updated") or scanned.get("removed"):
+                    app.state.changes.notify("docs")       # changed outside: Finder, WebDAV, scanner
                 done = index.extract_pending(extractor, stop=stop, workers=config.text_workers)
                 if done:
                     log.info("texts extracted: %s, status %s", done, index.text_status())
@@ -414,11 +484,21 @@ def _worker(app: FastAPI, stop: threading.Event) -> None:
             result = inbox.scan()
             if result.get("added"):
                 log.info("inbox: %s", result)
-            inbox.extract_pending(extractor, stop=stop)
+            read = inbox.extract_pending(extractor, stop=stop)
             inbox.refresh()
             asked = inbox.auto_ai(app.state.ai)
             if asked:
                 log.info("inbox: asked the AI for %s documents", asked)
+            if result.get("added") or result.get("removed") or read or asked:
+                app.state.changes.notify("inbox")
+            try:
+                app.state.steuer.ensure_years()
+                checked = app.state.steuer.auto_ai(app.state.ai, [a["name"] for a in app.state.index.areas()])
+                if checked:
+                    log.info("steuer: the AI looked at %s documents", checked)
+                    app.state.changes.notify("docs", "settings")
+            except Exception as exc:  # noqa: BLE001 - limit reached, provider down …
+                log.warning("steuer: %s", exc)
         except Exception:  # noqa: BLE001 - keep the loop alive
             log.exception("background work failed")
         if config.rescan_minutes <= 0:
@@ -459,6 +539,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
             threading.Thread(target=app.state.update_check.run, args=(stop,), daemon=True).start()
         yield
         stop.set()
+        app.state.changes.closing.set()          # open event streams end
         app.state.wake.set()
 
     app = FastAPI(
@@ -495,11 +576,18 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         ocr=settings.ocr, ocr_lang=settings.ocr_lang, ocr_max_pages=settings.ocr_max_pages,
         rescan_minutes=settings.rescan_minutes, text_workers=settings.text_workers))
     app.state.wake = threading.Event()
+    app.state.changes = Changes()
     app.state.update_check = UpdateCheck("ordnung", __version__, settings.data)
     app.state.ai = AIService(settings.data / "ai.json")
     app.state.rules = RuleService(settings.data / "rules.json", app.state.index)
     app.state.tags = TagStore(settings.data / "tags.json")
+    app.state.replaced = SuccessorStore(settings.data / "replaced.json")
+    app.state.felder = FelderStore(settings.data / "felder.json")
+    app.state.steuer = SteuerService(SteuerStore(settings.data / "steuer.json"), app.state.index, app.state.tags)
     app.state.prefs = PrefsStore(settings.data / "prefs.json")
+    # households: until they are set, the tax cases stand in for them
+    app.state.haushalte = HaushaltStore(settings.data / "haushalte.json", fallback=lambda: [
+        {"id": f.id, "name": f.name, "areas": list(f.areas)} for f in app.state.steuer.store.faelle()])
     app.state.signatures = SignatureStore(settings.data / "signatures")
     app.state.senders = SenderService(SenderBook(settings.data / "senders.json"), app.state.rules)
     app.state.importplan = ImportPlanner(settings.data / "import-plan.json", app.state.index)
@@ -507,6 +595,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
     app.state.inbox = InboxService(settings.data / "inbox.db", app.state.storage, app.state.index,
                                    app.state.rules, app.state.folders, app.state.importplan,
                                    upload_dir=settings.data / "hochgeladen", mail_dir=settings.data / "mail")
+    app.state.inbox.felder = app.state.felder     # the AI's field values go along when filing
     app.state.mail = MailInbox(MailStore(settings.data / "mail.json"), app.state.users,
                                settings.data / "mail", SETTLE_SECONDS)
     app.state.dav = DavKeys(settings.data / "dav.json")
@@ -951,6 +1040,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         return {**app.state.index.meta(), "readonly": not writable, "version": __version__,
                 "ocr": app.state.system.load().ocr and tesseract_available(),
                 "inbox": inbox_counts(user),
+                "ai": app.state.ai.load().enabled,
                 "reference": app.state.reference.meta() if app.state.reference is not None and user.is_admin else None}
 
     @app.get("/api/text-errors", tags=["system"])
@@ -1069,27 +1159,38 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         # "#steuer2026" in the search, or tags=… from the tag list: documents carrying all of them
         wanted = [t for t in (tags or "").split(",") if t.strip()]
         words = []
+        field_shas: set[str] | None = None
+        field_names = app.state.felder.names() if ":" in q else set()
         for word in q.split():
-            if word.startswith("#") and len(word) > 1:
+            name, colon, value = word.partition(":")
+            if colon and name.casefold() in field_names:
+                # "vertragsnummer:123", "anbieter:telekom", "ende:2027": documents whose field says so
+                hits = app.state.felder.shas_where(name.casefold(), value.replace("_", " "))
+                field_shas = hits if field_shas is None else field_shas & hits
+            elif word.startswith("#") and len(word) > 1:
                 key = word[1:].casefold()
                 match = next((x["name"] for x in store.counts() if x["name"].casefold().replace(" ", "") == key), None)
                 wanted.append(match or word[1:])
             else:
                 words.append(word)
         shas = store.shas_with_all(wanted) if wanted else None
+        if field_shas is not None:
+            shas = field_shas if shas is None else shas & field_shas
         # a Mappe gathers on purpose, so it shows its documents from the Altablage, too
         mappen = {m["name"].casefold() for m in store.mappen()} if wanted else set()
         alt = alt or any(w.casefold() in mappen for w in wanted)
         result = app.state.index.documents(
-            pick_areas(user, areas), folder="" if wanted and not folder else folder,
-            recursive=recursive or bool(wanted) or bool(words and not folder), query=" ".join(words), limit=limit, offset=offset, shas=shas,
+            pick_areas(user, areas), folder="" if (wanted or field_shas is not None) and not folder else folder,
+            recursive=recursive or bool(wanted) or field_shas is not None or bool(words and not folder), query=" ".join(words), limit=limit, offset=offset, shas=shas,
             alt=alt, sort=sort, desc=desc, date_from=date_from or None,
             date_to=_date_end(date_to) if date_to else None,
         )
         tagmap = store.mapping()
         hidden = store.hidden_for(user.can_read)
+        felder = app.state.felder.mapping()
         for item in result["items"]:
             item["tags"] = [t for t in tagmap.get(item["sha256"], []) if t.casefold() not in hidden]
+            item["vorlage"] = (felder.get(item["sha256"]) or {}).get("vorlage")
         return result
 
     def _doc_or_404(doc_id: str, user: User) -> dict:
@@ -1098,6 +1199,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
             raise HTTPException(status_code=404, detail="document not found")
         hidden = app.state.tags.hidden_for(user.can_read)
         doc["tags"] = [t for t in app.state.tags.of(doc["sha256"]) if t.casefold() not in hidden]
+        doc["felder"] = app.state.felder.of(doc["sha256"])
         return doc
 
     # ------------------------------------------------------------- tags
@@ -1145,6 +1247,83 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         except TagError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+
+    # ----------------------------------------------------------- fields
+
+    def _felder_error(exc: Exception) -> HTTPException:
+        return HTTPException(status_code=400, detail=str(exc))
+
+    @app.get("/api/felder/vorlagen", tags=["felder"])
+    def felder_templates(user: User = Depends(current_user)):
+        """The templates (Vertrag, Kaufbeleg, Rechnung) with their fields, types and choices."""
+        return {"vorlagen": felder_vorlagen(), "typen": ["text", "betrag", "datum", "zahl", "dauer"]}
+
+    @app.get("/api/documents/{doc_id}/felder", tags=["felder"])
+    def document_felder(doc_id: str, user: User = Depends(current_user)):
+        doc = _doc_or_404(doc_id, user)
+        return {**doc["felder"], "writable": user.can_write(doc["area"])}
+
+    @app.put("/api/documents/{doc_id}/felder", tags=["felder"])
+    def document_felder_set(doc_id: str, body: FelderIn, user: User = Depends(current_user)):
+        """Replace a document's fields. Values are normalised ("12,99 €" → "12.99", "31.12.2026" →
+        "2026-12-31"); ``quelle`` keeps an AI value marked as such, missing means typed by hand."""
+        doc = _writable_doc(doc_id, user)
+        try:
+            return app.state.felder.set(doc["sha256"], body.vorlage, body.werte, body.quelle, body.zusatz)
+        except FelderError as exc:
+            raise _felder_error(exc) from exc
+
+    @app.post("/api/documents/{doc_id}/felder/bestaetigen", tags=["felder"])
+    def document_felder_confirm(doc_id: str, body: FelderConfirmIn | None = None, user: User = Depends(current_user)):
+        """The AI's values (all, or the named ones) count as checked."""
+        doc = _writable_doc(doc_id, user)
+        return app.state.felder.confirm(doc["sha256"], body.felder if body else None)
+
+    @app.post("/api/documents/{doc_id}/felder/ki", tags=["felder"])
+    def document_felder_ai(doc_id: str, vorlage: str | None = Query(None, pattern="^(vertrag|kaufbeleg|rechnung)$"),
+                           nur_vorschlag: bool = Query(False, description="only show the proposal, store nothing"),
+                           user: User = Depends(current_user)):
+        """Ask the AI for template and values; they are stored marked "ki", values typed by hand stay."""
+        doc = _writable_doc(doc_id, user)
+        if not app.state.ai.allowed_for(doc["area"]):
+            raise HTTPException(status_code=409, detail="area excluded from AI")
+        text = app.state.index.document_text(doc["sha256"])
+        if not text.strip():
+            raise HTTPException(status_code=409, detail="no text yet")
+        task = ("Du liest ein Dokument aus einem Familienarchiv und schreibst heraus, was für spätere Fristen, "
+                "Garantien und Verträge wichtig ist.\n\n" + AI_FIELDS_HINT +
+                ("\n\nThis document should describe the contract or membership the folder is about (see Folder): "
+                 "use the template vertrag and take what the text says about it. For a premium notice the premium is "
+                 "betrag with its intervall. anbieter is the institution of that folder – not an office that merely "
+                 "writes about it: an exemption from the Deutsche Rentenversicherung lying in the folder of a "
+                 "professional pension fund (Versorgungswerk, e.g. Apothekerversorgung) is not a contract with the "
+                 "Rentenversicherung. A compulsory membership (Versorgungswerk, statutory health insurance) has no "
+                 "kuendigungsfrist, ende or verlaengerung: leave them out. If the text is not about that contract at "
+                 "all, answer null." if vorlage == "vertrag" else "") +
+                "\n\nAnswer with JSON only, no prose: {" + AI_FIELDS_FORMAT + "}")
+        prompt = f"Title: {doc['title']}\nDate: {doc.get('date') or ''}\nFolder: {doc['folder']}\n\n--- Text ---\n{text[:12000]}"
+        try:
+            completion = app.state.ai.complete(task, prompt, max_tokens=1200, effort="low")
+        except AIError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except Exception as exc:  # noqa: BLE001 - provider down, wrong key …
+            raise HTTPException(status_code=502, detail=str(exc)[:300]) from exc
+        raw = completion.text
+        start, end = raw.find("{"), raw.rfind("}")
+        answer = None
+        if 0 <= start < end:
+            try:
+                answer = json.loads(raw[start:end + 1])
+            except ValueError:
+                answer = None
+        proposal = parse_felder((answer or {}).get("felder", answer) if isinstance(answer, dict) else None)
+        if nur_vorschlag:
+            return {"vorschlag": proposal, "found": bool(proposal and proposal["werte"]),
+                    "model": completion.model, "cost": round(completion.cost, 5)}
+        changed = app.state.felder.suggest(doc["sha256"], proposal)
+        return {**app.state.felder.of(doc["sha256"]), "found": bool(proposal and proposal["werte"]),
+                "changed": changed, "model": completion.model, "cost": round(completion.cost, 5)}
+
     @app.get("/api/documents/{doc_id}", tags=["archive"])
     def document(doc_id: str, user: User = Depends(current_user)):
         return _doc_or_404(doc_id, user)
@@ -1180,6 +1359,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
             def later():
                 time.sleep(3)
                 app.state.index.scan()
+                app.state.changes.notify("docs")   # the page asked before this scan was done
             threading.Thread(target=later, daemon=True).start()
 
     @app.post("/api/documents/{doc_id}/move", tags=["archive"])
@@ -1350,6 +1530,253 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         m = _visible_mappe(name, user, write=True)
         return {"changed": app.state.tags.remove_mappe(m["name"])}
 
+    # ----------------------------------------------------------- Steuer
+
+    def _steuer_error(exc: Exception):
+        return HTTPException(status_code=400, detail=str(exc))
+
+    def _steuer_fall(fid: str, user: User, write: bool = False):
+        fall = next((f for f in app.state.steuer.store.faelle() if f.id == fid), None)
+        if not fall or not user.can_read(fall.area):
+            raise HTTPException(status_code=404, detail="unknown case")
+        if write and not user.can_write(fall.area):
+            raise HTTPException(status_code=403, detail="no write access to this area")
+        return fall
+
+    # ---------------------------------------------------------------- fristen & verträge
+
+    def _household_docs(user: User) -> tuple[list[dict], list[dict]]:
+        readable = allowed_areas(user)
+        labels = {a: area_label(a) for a in readable}
+        gruppen = fristen_mod.groups(app.state.haushalte.load(), readable, labels)
+        docs = app.state.index.documents(readable, recursive=True, limit=100000,
+                                         shas=set(app.state.felder.mapping()), alt=False)["items"]
+        tagmap = app.state.tags.mapping()
+        for d in docs:
+            d["tags"] = tagmap.get(d["sha256"], [])
+        return gruppen, docs
+
+    @app.get("/api/haushalte", tags=["fristen"])
+    def haushalte_get(user: User = Depends(current_user)):
+        """The households as configured (administrators) and as this person sees them."""
+        readable = allowed_areas(user)
+        out = {"gruppen": fristen_mod.groups(app.state.haushalte.load(), readable,
+                                             {a: area_label(a) for a in readable})}
+        if user.is_admin:
+            out["haushalte"] = app.state.haushalte.load()
+            out["bereiche"] = [{"name": a, "label": area_label(a)} for a in readable]
+        return out
+
+    @app.put("/api/haushalte", tags=["fristen"])
+    def haushalte_put(body: HaushalteIn, user: User = Depends(require_admin)):
+        known = {a["name"] for a in app.state.index.areas() if a["name"]}
+        try:
+            saved = app.state.haushalte.save([h.model_dump() for h in body.haushalte], known)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        app.state.changes.notify("settings")
+        return {"haushalte": saved}
+
+    @app.get("/api/fristen", tags=["fristen"])
+    def fristen_list(tage: int = Query(180, ge=7, le=1100), user: User = Depends(current_user)):
+        """Deadlines from the fields – cancel by, contract end, unpaid bills, warranty – per household."""
+        gruppen, docs = _household_docs(user)
+        felder = app.state.felder.mapping()
+        today = _date.today()
+        for g in gruppen:
+            mine = [d for d in docs if d["area"] in g["areas"]]
+            g["fristen"] = fristen_mod.deadlines(mine, felder, today, days=tage)
+        return {"heute": today.isoformat(), "tage": tage, "gruppen": gruppen, "bereiche": _labels(user)}
+
+    @app.get("/api/vertraege", tags=["fristen"])
+    def vertraege_list(nur: str = Query("", pattern="^(|versicherungen|kommunikation|energie)$"),
+                       user: User = Depends(current_user)):
+        """Contracts per household with the yearly sum. ``nur`` keeps one kind – insurances, Kommunikation
+        (Telefon, Internet) or Energie & Wasser – and adds that kind's folders without data."""
+        art = {"versicherungen": "versicherung"}.get(nur, nur)
+        gruppen, docs = _household_docs(user)
+        felder = app.state.felder.mapping()
+        today = _date.today()
+        pairs = app.state.index.folder_pairs(allowed_areas(user)) if nur else []
+        skip = _no_contract()
+        hidden = [{"area": a, "folder": f} for a, f in sorted(skip) if user.can_read(a)]
+        pairs = [p for p in pairs if p not in skip]
+        for g in gruppen:
+            rows = fristen_mod.contracts([d for d in docs if d["area"] in g["areas"]], felder, today)
+            if nur:
+                rows = [r for r in rows if r["art"] == art]
+            for r in rows:
+                r["writable"] = user.can_write(r["area"])
+            g["vertraege"] = rows
+            total = sum((Decimal(r["jahresbetrag"]) for r in rows if r["jahresbetrag"]), Decimal("0"))
+            g["summe_jahr"] = str(total.quantize(Decimal("0.01")))
+            g["ohne_betrag"] = sum(1 for r in rows if not r["jahresbetrag"])
+            g["luecken"] = ([dict(x, writable=user.can_write(x["area"]))
+                             for x in fristen_mod.gaps([p for p in pairs if p[0] in g["areas"]], rows, art)] if nur else [])
+        return {"heute": today.isoformat(), "gruppen": gruppen, "kein_vertrag": hidden if nur else [],
+                "bereiche": _labels(user)}
+
+    def _labels(user: User) -> dict[str, str]:
+        return {a: area_label(a) for a in allowed_areas(user)}
+
+    def _no_contract() -> set[tuple[str, str]]:
+        try:
+            raw = json.loads((settings.data / "vertraege.json").read_text(encoding="utf-8"))
+            return {(x["area"], x["folder"]) for x in raw.get("kein_vertrag", [])}
+        except (OSError, ValueError, KeyError, TypeError):
+            return set()
+
+    @app.post("/api/vertraege/ordner", tags=["fristen"])
+    def vertraege_ordner(body: VertragOrdnerIn, user: User = Depends(current_user)):
+        """An insurance folder that holds no contract to keep track of (statutory, statements only) – or again one."""
+        if not user.can_write(body.area):
+            raise HTTPException(status_code=403, detail="no write access to this area")
+        folder = body.folder.strip("/")
+        skip = _no_contract()
+        if body.kein_vertrag:
+            skip.add((body.area, folder))
+        else:
+            skip.discard((body.area, folder))
+        path = settings.data / "vertraege.json"
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"kein_vertrag": [{"area": a, "folder": f} for a, f in sorted(skip)]},
+                                  indent=1, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+        app.state.changes.notify("settings")
+        return {"ok": True}
+
+    @app.get("/api/steuer", tags=["steuer"])
+    def steuer_overview(user: User = Depends(current_user)):
+        """Tax cases with their years: open ones with documents per Bereich and open proposals."""
+        return app.state.steuer.overview(user.can_read, user.can_write, allowed_areas(user))
+
+    @app.put("/api/steuer", tags=["steuer"])
+    def steuer_setup(body: SteuerSetupIn, user: User = Depends(require_admin)):
+        """Tax cases ("Oliver & Hanna": areas gemeinsam + oliver) and whether the AI helps."""
+        known = {a["name"] for a in app.state.index.areas() if a["name"]} | app.state.inbox.area_names()
+        try:
+            app.state.steuer.set_faelle([f.model_dump() for f in body.faelle], body.ki, known)
+        except (SteuerError, TagError) as exc:
+            raise _steuer_error(exc) from exc
+        return steuer_overview(user)
+
+    @app.get("/api/steuer/vorschlaege", tags=["steuer"])
+    def steuer_candidates(fall: str, jahr: int, user: User = Depends(current_user)):
+        """Documents proposed for this case and year, not decided yet – and the ones said no to."""
+        _steuer_fall(fall, user)
+        try:
+            items = app.state.steuer.candidates(fall, jahr, allowed_areas(user))
+            declined = app.state.steuer.declined(fall, jahr, allowed_areas(user))
+        except SteuerError as exc:
+            raise _steuer_error(exc) from exc
+        return {"items": items, "abgelehnt": declined}
+
+    @app.get("/api/steuer/dokumente", tags=["steuer"])
+    def steuer_members(fall: str, jahr: int, user: User = Depends(current_user)):
+        """Documents in the year's Mappe, sorted by Bereich."""
+        _steuer_fall(fall, user)
+        try:
+            return {"items": app.state.steuer.members(fall, jahr, allowed_areas(user))}
+        except SteuerError as exc:
+            raise _steuer_error(exc) from exc
+
+    @app.post("/api/steuer/entscheiden", tags=["steuer"])
+    def steuer_decide(body: SteuerDecideIn, user: User = Depends(current_user)):
+        """Yes or no for proposed documents (or forget the decision with ``offen``)."""
+        _steuer_fall(body.fall, user, write=True)
+        if body.to_fall:
+            _steuer_fall(body.to_fall, user, write=True)
+        shas = []
+        for doc_id in body.ids:
+            doc = app.state.index.document(doc_id, allowed_areas(user))
+            if not doc:
+                raise HTTPException(status_code=404, detail="document not found")
+            shas.append(doc["sha256"])
+        try:
+            if body.status == "offen":
+                return {"changed": app.state.steuer.undo(shas)}
+            return {"changed": app.state.steuer.decide(body.fall, body.jahr, shas, body.status,
+                                                         body.bereich, body.to_fall)}
+        except (SteuerError, TagError) as exc:
+            raise _steuer_error(exc) from exc
+
+    @app.post("/api/steuer/bereich", tags=["steuer"])
+    def steuer_bereich(body: SteuerBereichIn, user: User = Depends(current_user)):
+        """Move a document to another Bereich of its tax Mappe."""
+        doc = _doc_or_404(body.id, user)
+        if not user.can_write(doc["area"]):
+            raise HTTPException(status_code=403, detail="no write access")
+        try:
+            app.state.steuer.set_bereich(doc["sha256"], body.bereich)
+        except SteuerError as exc:
+            raise _steuer_error(exc) from exc
+        return {"ok": True}
+
+    @app.post("/api/steuer/ki", tags=["steuer"])
+    def steuer_ai(body: SteuerYearIn, user: User = Depends(current_user)):
+        """Ask the AI about one batch of documents the rules did not propose."""
+        _steuer_fall(body.fall, user, write=True)
+        try:
+            return app.state.steuer.ask_ai(app.state.ai, body.fall, body.jahr, allowed_areas(user))
+        except SteuerError as exc:
+            raise _steuer_error(exc) from exc
+        except AIError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except Exception as exc:  # noqa: BLE001 - provider down, wrong key …
+            raise HTTPException(status_code=502, detail=str(exc)[:300]) from exc
+
+    @app.post("/api/steuer/abschliessen", tags=["steuer"])
+    def steuer_close(body: SteuerYearIn, user: User = Depends(current_user)):
+        """Tax return done: the Mappe disappears; it can be brought back."""
+        _steuer_fall(body.fall, user, write=True)
+        try:
+            return {"docs": app.state.steuer.close(body.fall, body.jahr)}
+        except (SteuerError, TagError) as exc:
+            raise _steuer_error(exc) from exc
+
+    @app.post("/api/steuer/jahr", tags=["steuer"])
+    def steuer_add_year(body: SteuerYearIn, user: User = Depends(current_user)):
+        """Open another year for a case (next year early, or an earlier return); harmless if it is open."""
+        _steuer_fall(body.fall, user, write=True)
+        try:
+            return {"mappe": app.state.steuer.add_year(body.fall, body.jahr)}
+        except (SteuerError, TagError) as exc:
+            raise _steuer_error(exc) from exc
+
+    @app.post("/api/steuer/zurueckholen", tags=["steuer"])
+    def steuer_reopen(body: SteuerYearIn, user: User = Depends(current_user)):
+        _steuer_fall(body.fall, user, write=True)
+        try:
+            return {"docs": app.state.steuer.reopen(body.fall, body.jahr)}
+        except (SteuerError, TagError) as exc:
+            raise _steuer_error(exc) from exc
+
+    @app.get("/api/steuer/download", tags=["steuer"])
+    def steuer_download(fall: str, jahr: int, format: str = Query("zip", pattern="^(zip|pdf)$"),
+                        user: User = Depends(current_user)):
+        """The year's documents sorted by Bereich: ZIP with one folder per Bereich, or one PDF."""
+        from .mappen import bundle_pdf, bundle_zip
+        from .steuer import BEREICH_IDS, LABELS
+
+        f = _steuer_fall(fall, user)
+        try:
+            docs = app.state.steuer.members(fall, jahr, allowed_areas(user))
+        except SteuerError as exc:
+            raise _steuer_error(exc) from exc
+        if not docs:
+            raise HTTPException(status_code=404, detail="mappe is empty")
+        prefix = {b: f"{i + 1:02d} {LABELS[b].replace('&', 'und')}" for i, b in enumerate(BEREICH_IDS)}
+        try:
+            data = (bundle_pdf(app.state.index.archive, docs) if format == "pdf" else
+                    bundle_zip(app.state.index.archive, docs, folder_of=lambda d: prefix.get(d["bereich"], "")))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        from urllib.parse import quote
+        safe = "".join(c if c.isalnum() or c in " -_." else "_" for c in f"Steuer {jahr} {f.name}").strip()
+        media = "application/pdf" if format == "pdf" else "application/zip"
+        return Response(data, media_type=media, headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(safe + '.' + format)}"})
+
     @app.get("/api/mappen/download", tags=["tags"])
     def mappen_download(name: str, format: str = Query("zip", pattern="^(zip|pdf)$"),
                         user: User = Depends(current_user)):
@@ -1377,6 +1804,25 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         from urllib.parse import quote
         return Response(data, media_type=media, headers={
             "Content-Disposition": f"attachment; filename*=UTF-8''{quote(safe + '.' + format)}"})
+
+    @app.get("/api/mappen/aufstellung", tags=["tags"])
+    def mappen_aufstellung(name: str, format: str = Query("json", pattern="^(json|csv)$"),
+                           user: User = Depends(current_user)):
+        """A Mappe as a table: one row per document with its fields, sums of the amounts; or as CSV."""
+        from urllib.parse import quote
+
+        from .aufstellung import build, to_csv
+
+        m = _visible_mappe(name, user)
+        shas = app.state.tags.shas_with_all([m["name"]])
+        docs = app.state.index.documents(allowed_areas(user), recursive=True, limit=5000, shas=shas,
+                                         alt=True)["items"] if shas else []
+        table = build(m, docs, app.state.felder.mapping(), app.state.tags.mapping())
+        if format == "json":
+            return {**table, "writable": user.can_write(m["area"])}
+        safe = "".join(c if c.isalnum() or c in " -_." else "_" for c in m["name"]).strip() or "Mappe"
+        return Response(to_csv(table), media_type="text/csv; charset=utf-8", headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(safe + '.csv')}"})
 
     @app.get("/api/trash/file", tags=["archive"])
     def trash_get_file(path: str, user: User = Depends(current_user)):
@@ -1424,9 +1870,24 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         tags = [*((doc.get("tags") or []) if body.keep_tags else []), *[t for t in add if t]]
         if tags:
             app.state.tags.change([result["sha256"]], tags, [])
+        if body.replace or body.keep_tags:
+            app.state.felder.carry(doc["sha256"], result["sha256"])   # the fields belong to the content
+        if body.replace:
+            app.state.replaced.note(doc["sha256"], result["sha256"])
         _rescan()
         result["id"] = result["sha256"][:12]
         return result
+
+    @app.get("/api/documents/{doc_id}/successor", tags=["editor"])
+    def document_successor(doc_id: str, user: User = Depends(current_user)):
+        """The document that replaced this one when it was edited or stamped with "replace".
+
+        For programs that kept the old id: it answers with the current document, also after
+        several edits in a row. 404 if the id never was replaced or its successor is gone."""
+        sha = app.state.replaced.of(doc_id) if re.fullmatch(r"[0-9a-fA-F]{6,64}", doc_id) else None
+        if not sha:
+            raise HTTPException(status_code=404, detail="document not found")
+        return _doc_or_404(sha, user)
 
     # ------------------------------------------------------------ admin
 
@@ -1812,7 +2273,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         except InboxError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         scope = inbox_scope(user)
-        if scope is not None and item["area"] not in scope:
+        if scope is not None and not scope & set(item["areas"]):
             raise HTTPException(status_code=404, detail="unknown item")
         return item
 
@@ -2062,7 +2523,9 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         document_move=document_move, document_trash=document_trash, trash_items=trash_items,
         trash_restore=trash_restore, mappen_list=mappen_list, mappen_add=mappen_add,
         inbox_list=inbox_list, inbox_item=inbox_item, inbox_text=inbox_text, inbox_do_file=inbox_do_file,
-        inbox_dismiss=inbox_dismiss, senders_list=senders_list))
+        inbox_dismiss=inbox_dismiss, senders_list=senders_list,
+        document_felder=document_felder, document_felder_set=document_felder_set,
+        document_felder_confirm=document_felder_confirm))
 
     @app.middleware("http")
     async def same_origin_only(request: Request, call_next):
@@ -2086,6 +2549,27 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
             if refused:
                 return JSONResponse({"detail": "cross-site request refused"}, status_code=403)
         return await call_next(request)
+
+    @app.middleware("http")
+    async def report_changes(request: Request, call_next):
+        """Every successful write tells the open pages what to reload (see changes.py)."""
+        response = await call_next(request)
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") and response.status_code < 400:
+            topics = topics_for(request.url.path)
+            if topics:
+                app.state.changes.notify(*topics, origin=request.headers.get("x-client-id", ""))
+        return response
+
+    @app.get("/api/events", tags=["system"])
+    async def events(request: Request, user: User = Depends(current_user)):
+        """Server-Sent Events: `change` with the topics (docs, inbox, settings) after every write,
+        also from other pages, the API, MCP and scans; `resync` when the page should reload all.
+        Only topics, never documents: each page reloads with its own rights."""
+        return StreamingResponse(
+            app.state.changes.stream(request.headers.get("last-event-id"), request.is_disconnected),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+        )
 
     @app.middleware("http")
     async def no_stale_ui(request: Request, call_next):

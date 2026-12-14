@@ -103,3 +103,54 @@ def test_no_inbox_without_write_access(env):
     assert gast.post("/api/login", json={"username": "gast", "password": "gast-pass-2026"}).status_code == 200
     assert gast.get("/api/inbox").status_code == 403
     assert gast.get("/api/status").json()["inbox"] is None
+
+
+def drop(app, tmp_path, rel, text):
+    pdf = tmp_path / "scanner" / rel
+    pdf.write_bytes(make_pdf(text))
+    settle(pdf)
+    process(app)
+
+
+def item(client, name):
+    return next(i for i in client.get("/api/inbox").json()["items"] if i["name"] == name)
+
+
+def test_area_follows_the_name_in_the_text(env, tmp_path):
+    """Whose a letter is counts more than who scanned it – and nobody loses post over that."""
+    app, admin, erika = env
+    drop(app, tmp_path, "oliver/Arztrechnung.pdf", "Rechnung fuer Erika Muster, Patientin")
+    drop(app, tmp_path, "erika/Bescheid.pdf", "Sehr geehrter Herr Oliver Beispiel")
+    drop(app, tmp_path, "oliver/Beide.pdf", "Eheleute Erika und Oliver Beispiel")
+    drop(app, tmp_path, "oliver/Satz.pdf", "Wir haben das gemeinsam beschlossen")
+    bill = item(admin, "Arztrechnung.pdf")
+    assert (bill["suggestion"]["area"], bill["suggestion"]["from_area"]) == ("erika", "oliver")
+    assert item(admin, "Beide.pdf")["suggestion"]["area"] == "oliver"       # two names: no say, where it came from
+    assert item(admin, "Satz.pdf")["suggestion"]["area"] == "oliver"        # a word, not a name
+    # Erika sees what is hers by its text, and keeps what she scanned herself
+    assert sorted(names(erika)) == ["Arztrechnung.pdf", "Bescheid.pdf", "Brief an erika.pdf"]
+    assert item(erika, "Bescheid.pdf")["suggestion"]["area"] == "oliver"
+    assert erika.get("/api/status").json()["inbox"]["new"] == 3
+    assert erika.get(f"/api/inbox/{item(erika, 'Bescheid.pdf')['key']}/file").status_code == 200
+
+
+def test_ai_says_whose_it_is(env, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    app, admin, erika = env
+    drop(app, tmp_path, "oliver/Leistungsabrechnung.pdf", "Abrechnung fuer die versicherte Person")
+    key = item(admin, "Leistungsabrechnung.pdf")["key"]
+    seen = []
+
+    def complete(system, prompt, **kw):
+        seen.append(prompt)
+        return SimpleNamespace(text='{"folder": "Banken/DKB", "title": "Abrechnung", "date": "", "reason": "x", '
+                                    '"area": "erika"}', model="fake", cost=0.0)
+    monkeypatch.setattr(app.state.ai, "complete", complete)
+    admin.put("/api/ai", json={"enabled": True, "provider": "openai", "base_url": "http://localhost:1", "model": "m"})
+    assert admin.post(f"/api/inbox/{key}/ai").status_code == 200
+    assert "Areas of the archive:" in seen[-1] and "- erika" in seen[-1]
+    assert item(admin, "Leistungsabrechnung.pdf")["suggestion"]["area"] == "erika"
+    monkeypatch.setattr(app.state.ai, "complete", lambda *a, **k: SimpleNamespace(
+        text='{"folder": "", "title": "", "date": "", "reason": "", "area": "gibtsnicht"}', model="fake", cost=0.0))
+    admin.post(f"/api/inbox/{key}/ai")
+    assert item(admin, "Leistungsabrechnung.pdf")["suggestion"]["area"] == "oliver"     # unknown area: ignored

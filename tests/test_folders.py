@@ -78,3 +78,15 @@ def test_rename_with_documents_needs_writable_archive(client: TestClient, settin
         assert res.status_code == 400 and res.json()["detail"] == "archive is read-only"
     finally:
         (settings.archive).chmod(0o755)
+
+
+def test_altablage_is_no_template_folder(client: TestClient, settings: Settings):
+    """A folder moved into the Altablage must not stand as an empty folder at the top of the tree."""
+    import json
+    tpl = client.app.state.folders
+    tpl.path.write_text(json.dumps({"version": 1, "folders": ["Altablage/Kinder", "Auto/T-Roc"]}), encoding="utf-8")
+    tree = client.get("/api/tree").json()
+    assert "Altablage" not in [c["name"] for c in tree["children"]]
+    assert "Altablage/Kinder" not in paths(client)
+    assert client.post("/api/folders", json={"path": "Sonstiges/Neu"}).status_code == 201
+    assert not any(f.startswith("Altablage") for f in json.loads(tpl.path.read_text(encoding="utf-8"))["folders"])

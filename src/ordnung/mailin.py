@@ -1,7 +1,10 @@
 """Mail inbox: PDFs mailed or forwarded to an address of its own land in the inbox.
 
 Ordnung! collects the mails from an IMAP mailbox (``eingang@…``). Only mails from
-addresses stored with an account are taken, with their PDF attachments; the text of
+addresses stored with an account are taken, with their PDF attachments; photos
+attached to it (JPEG, HEIC from the iPhone, …) become one PDF together, as in the
+upload, while small pictures such as logos and signatures stay out. Word files
+come along too; a scanner's "scan to Word" file becomes a PDF of its pages. The text of
 the mail becomes a PDF of its own beside them (always without attachments, with them
 only if it is longer than a line or two), to be filed or dismissed in the inbox. The
 account decides the area the documents are meant for. Everything else stays in
@@ -19,6 +22,7 @@ import email
 import email.policy
 import hashlib
 import imaplib
+import io
 import json
 import logging
 import os
@@ -26,16 +30,20 @@ import re
 import ssl
 import threading
 import time
+import zipfile
 from dataclasses import asdict, dataclass
 from email.utils import parseaddr
 from pathlib import Path
 
 from .mailpdf import body_text, file_title, mail_pdf
-from .upload import MAX_FILE_BYTES, safe_stem, store
+from .upload import _register_heif, IMAGE_EXT, MAX_FILE_BYTES, UploadError, image_to_pdf, merge_pdfs, safe_stem, store
 
 log = logging.getLogger("ordnung.mail")
 
 TEXT_WITH_ATTACHMENTS = 300      # signs of mail text before it is worth a document beside the attachments
+MIN_PHOTO_BYTES = 20_000         # smaller pictures are logos, icons, signatures
+MIN_PHOTO_SIDE = 600             # px on the long side, for the same reason
+DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 DONE_FOLDER = "Abgelegt"
 REJECT_FOLDER = "Abgelehnt"
@@ -163,6 +171,92 @@ def pdf_parts(msg) -> list[tuple[str, bytes]]:
     return found
 
 
+def _photo_page(data: bytes, name: str) -> bytes | None:
+    """One picture as a PDF page; ``None`` for logos, icons and what cannot be read."""
+    from PIL import Image
+
+    if not (MIN_PHOTO_BYTES <= len(data) <= MAX_FILE_BYTES):
+        return None
+    _register_heif()
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            if max(img.size) < MIN_PHOTO_SIDE:
+                return None
+        return image_to_pdf(data)
+    except (UploadError, OSError, ValueError):
+        log.warning("mail picture %r could not be read", name)
+        return None
+
+
+def photo_pdf(msg) -> bytes | None:
+    """The photos attached to a mail as one PDF, in their order; ``None`` without any.
+    Logos and other small pictures are left out, as are pictures that cannot be read."""
+    pages: list[bytes] = []
+    seen: set[str] = set()
+    for part in msg.walk():
+        if part.is_multipart():
+            continue
+        name = part.get_filename() or ""
+        ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+        if part.get_content_maintype() != "image" and ext not in IMAGE_EXT:
+            continue
+        data = part.get_payload(decode=True) or b""
+        digest = hashlib.sha256(data).hexdigest()
+        if digest in seen:
+            continue
+        seen.add(digest)
+        page = _photo_page(data, name)
+        if page:
+            pages.append(page)
+    if not pages:
+        return None
+    return pages[0] if len(pages) == 1 else merge_pdfs(pages)
+
+
+def _natural(name: str) -> list:
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", name)]
+
+
+def scan_docx_pdf(data: bytes) -> bytes | None:
+    """A scanner's "scan to Word" file – the scanned page as a picture, the recognised text
+    laid over it in text boxes – as a PDF of its pictures; ``None`` for an ordinary Word file."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            body = z.read("word/document.xml").decode("utf-8", "replace")
+            if "txbxContent" not in body:
+                return None
+            media = sorted((n for n in z.namelist() if n.startswith("word/media/")), key=_natural)
+            pages = [page for n in media if (page := _photo_page(z.read(n), n))]
+    except (zipfile.BadZipFile, KeyError, OSError):
+        return None
+    if not pages:
+        return None
+    return pages[0] if len(pages) == 1 else merge_pdfs(pages)
+
+
+def word_parts(msg) -> list[tuple[str, bytes]]:
+    """Word attachments: a scan becomes a PDF, an ordinary Word file comes along as it is."""
+    found: list[tuple[str, bytes]] = []
+    seen: set[str] = set()
+    for part in msg.walk():
+        if part.is_multipart():
+            continue
+        name = part.get_filename() or ""
+        if part.get_content_type() != DOCX_TYPE and not name.lower().endswith(".docx"):
+            continue
+        data = part.get_payload(decode=True) or b""
+        if not data.startswith(b"PK") or len(data) > MAX_FILE_BYTES:
+            continue
+        digest = hashlib.sha256(data).hexdigest()
+        if digest in seen:
+            continue
+        seen.add(digest)
+        stem = safe_stem(name or msg.get("Subject", "") or "E-Mail")
+        pdf = scan_docx_pdf(data)
+        found.append((stem + ".pdf", pdf) if pdf else (stem + ".docx", data))
+    return found
+
+
 class MailInbox:
     def __init__(self, store: MailStore, users, target: Path, settle: int):
         self.store = store
@@ -184,7 +278,11 @@ class MailInbox:
         event.update(user=account.name, area=account.own_area())
         if self.store.load().check_auth and _auth_failed(msg):
             return {**event, "result": "rejected", "reason": "forged"}
-        files = pdf_parts(msg)
+        files = pdf_parts(msg) + word_parts(msg)
+        photos = photo_pdf(msg)
+        if photos:
+            title = file_title(str(msg.get("Subject", ""))) or "Foto"
+            files.append((safe_stem(title) + ".pdf", photos))
         text = body_text(msg)
         # the text of the mail comes along as a document of its own, to be filed or dismissed: always when
         # there is nothing else, beside attachments only when it says more than "please file this"

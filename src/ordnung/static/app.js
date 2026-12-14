@@ -24,6 +24,13 @@ const I18N = {
     'pv.bottom': 'Lesebereich unten anzeigen', 'pv.right': 'Lesebereich rechts anzeigen',
     'pv.lay.bottom': 'Unten', 'pv.lay.right': 'Rechts', 'pv.trash': 'Löschen', 'pv.meta': 'Titel und Datum ändern', 'pv.gofolder': 'Im Ordnerbaum zeigen',
     'mp.title': 'Mappen', 'mp.new': 'Neue Mappe', 'mp.new.q': 'Name der neuen Mappe (z. B. Steuererklärung 2026):',
+    'auf.btn': 'Aufstellung', 'auf.title': 'Aufstellung: {name}', 'auf.csv': 'Als CSV', 'auf.all': 'Alle Dokumente',
+    'auf.with': 'mit „{tag}“', 'auf.without': 'ohne „{tag}“', 'auf.date': 'Datum', 'auf.doc': 'Dokument',
+    'auf.sum': 'Summe', 'auf.sum.n': 'Summe ({n} von {m} mit Betrag)', 'auf.empty': 'In dieser Mappe liegt noch nichts.',
+    'auf.nofields': 'keine Felder', 'auf.nocols': 'Noch hat kein Dokument dieser Mappe Felder. „Per KI ausfüllen“ liest Rechnungsnummer, Leistung und Betrag heraus.',
+    'auf.ki': '{n} ohne Felder: per KI ausfüllen', 'auf.ki.ask': 'Die KI liest {n} Dokument(e) und füllt ihre Felder aus. Das kostet ein paar Cent. Weiter?',
+    'auf.ki.busy': 'KI liest {i} von {n} …', 'auf.ki.done': '{n} ausgefüllt – bitte prüfen, KI-Werte sind farbig markiert.',
+    'auf.ki.fail': '{n} ging nicht: {err}', 'auf.ki.tip': 'Von der KI gelesen, noch nicht bestätigt',
     'mp.zip': 'ZIP herunterladen', 'mp.pdf': 'Als eine PDF', 'mp.linked': 'verknüpft', 'mp.in': 'liegt in',
     'mp.out': 'Aus der Mappe nehmen', 'mp.added': '{n} Dokument(e) in „{name}“ aufgenommen.', 'mp.removed': 'Aus „{name}“ genommen.',
     'mp.rename': 'Bearbeiten …', 'mp.edit': 'Mappe bearbeiten', 'mp.delete': 'Mappe auflösen',
@@ -31,6 +38,22 @@ const I18N = {
     'mp.area.hint': 'Sehen kann die Mappe nur, wer diesen Bereich lesen darf. Hineinlegen darf, wer dort schreiben darf.',
     'mp.delete.q': 'Mappe „{name}“ auflösen? Die Dokumente bleiben, wo sie sind, sie verlieren nur das Etikett.',
     'mp.empty': 'Noch keine Mappe. Mit + anlegen, dann Dokumente darauf ziehen.',
+    'set.steuer': 'Steuer', 'stx.done': 'Steuer erledigt', 'stx.props': 'Vorschläge ({n})', 'stx.props0': 'Vorschläge',
+    'stx.intro': 'Ein Steuerfall ist eine Steuererklärung. Er sammelt aus den gewählten Bereichen, und jedes Jahr bekommt er eine eigene Mappe. Ordnung! schlägt großzügig vor, du sagst Ja oder Nein.',
+    'stx.add': '+ Steuerfall', 'stx.ki': 'KI sucht zusätzlich nach Belegen',
+    'stx.ki.hint': 'Nur wenn die KI unter „KI“ eingeschaltet ist. Sie sieht nur Dokumente, die keine Regel vorgeschlagen hat, jedes einmal.',
+    'stx.closed': 'Erledigte Jahre', 'stx.closed.none': 'Noch kein Jahr abgeschlossen.', 'stx.reopen': 'Zurückholen',
+    'stx.name': 'Name', 'stx.name.ph': 'z. B. Oliver & Hanna', 'stx.areas': 'Sammelt aus', 'stx.owner': 'Mappe gehört zu',
+    'stx.remove': 'Entfernen', 'stx.addyear': 'Jahr hinzufügen', 'stx.addyear.btn': 'Anlegen',
+    'stx.addyear.open': 'Offen: {years}', 'stx.addyear.ok': 'Mappe „{name}“ angelegt.',
+    'stx.saved': 'Gespeichert.', 'stx.closed.line': '{year} · {name}: {n} Dokument(e), erledigt am {date}',
+    'stx.dlg.title': 'Vorschläge für {name}', 'stx.dlg.hint': 'Ja legt das Dokument in die Mappe, Nein schlägt es nicht wieder vor. Die Dokumente bleiben, wo sie sind.',
+    'stx.all': 'Alle übernehmen', 'stx.ai': 'KI suchen lassen', 'stx.ai.busy': 'KI sucht …',
+    'stx.ai.done': '{n} Dokument(e) geprüft, {neu} neue Vorschläge.', 'stx.ai.more': ' Noch {offen} offen, nochmal klicken.',
+    'stx.declined': 'Abgelehnt', 'stx.close': 'Fertig', 'stx.yes': 'Ja', 'stx.no': 'Nein', 'stx.undo': 'Doch wieder vorschlagen',
+    'stx.none': 'Keine offenen Vorschläge.', 'stx.src.ki': 'KI', 'stx.src.regel': 'Regel', 'stx.to': 'gehört zu',
+    'stx.done.q': 'Steuer {year} für „{name}“ erledigt? Die Mappe verschwindet aus der Liste, die Dokumente bleiben, wo sie sind. Unter Einstellungen → Steuer lässt sie sich zurückholen.',
+    'stx.done.ok': 'Steuer {year} abgeschlossen.', 'stx.reopened': 'Mappe ist wieder da.',
     'st.trash': 'Papierkorb', 'st.trash.days': 'Endgültig löschen nach', 'st.trash.unit': 'Tagen',
     'st.trash.hint': 'Gelöschte Dokumente liegen im Papierkorb (.papierkorb im Archiv). Nach dieser Frist löscht Ordnung! sie einmal am Tag endgültig. 0 heißt: nie.',
     'tr.rule': 'Dokumente werden {n} Tage nach dem Löschen endgültig entfernt (einstellbar unter Einstellungen → Ablage).',
@@ -375,6 +398,7 @@ const I18N = {
     "api.name.ph": "Name, z. B. Claude oder Mail-Sortierer",
     "api.right.write": "Lesen und schreiben",
     "api.right.read": "Nur lesen",
+    "api.right.app": "Andere App (Wissen!): Aufstellungen, Fristen und Verträge, im Namen einer Person",
     "api.add": "Schlüssel anlegen",
     "api.fresh": "Das ist der neue Schlüssel. Jetzt kopieren – er wird nur einmal gezeigt.",
     "api.never": "noch nie",
@@ -433,6 +457,35 @@ const I18N = {
     'usr.adminrole': 'Admin', 'usr.userrole': 'Benutzer', 'usr.all': 'alle', 'usr.none': 'keine',
     'usr.delete.q': 'Benutzer {name} wirklich löschen?', 'usr.saved': 'Gespeichert.',
     'perm.none': 'kein Zugriff', 'perm.read': 'lesen', 'perm.write': 'lesen + schreiben',
+    'fld.title': "Felder",
+    'fld.none': "keine",
+    'fld.count': "{n} Wert(e)",
+    'fld.ki.open': "{n} von der KI, ungeprüft",
+    'fld.vorlage': "Vorlage",
+    'fld.v.none': "Keine Vorlage",
+    'fld.v.vertrag': "Vertrag",
+    'fld.v.kaufbeleg': "Kaufbeleg",
+    'fld.v.rechnung': "Rechnung",
+    'fld.ki': "KI",
+    'fld.ki.tip': "Von der KI gelesen, noch nicht bestätigt",
+    'fld.ok.one': "Stimmt – bestätigen",
+    'fld.ok.all': "Alle KI-Werte bestätigen",
+    'fld.del': "Feld entfernen",
+    'fld.new': "+ Eigenes Feld",
+    'fld.new.ph': "Name, z. B. Zählernummer",
+    'fld.new.bad': "Name: Buchstaben, Ziffern und _ (höchstens 40).",
+    'fld.t.text': "Text",
+    'fld.t.betrag': "Betrag",
+    'fld.t.datum': "Datum",
+    'fld.t.zahl': "Zahl",
+    'fld.t.dauer': "Dauer",
+    'fld.dauer.ph': "z. B. 3 Monate",
+    'fld.saved': "Gespeichert.",
+    'fld.ai': "Felder per KI vorschlagen",
+    'fld.ai.busy': "KI liest …",
+    'fld.ai.done': "Die KI hat Werte vorgeschlagen – bitte prüfen.",
+    'fld.ai.none': "Die KI hat nichts Passendes gefunden.",
+    'fld.ib.hint': "Wird beim Ablegen als KI-Vorschlag übernommen und kann in der Vorschau bestätigt werden.",
     'btn.cancel': 'Abbrechen', 'btn.save': 'Speichern', 'btn.edit': 'Bearbeiten', 'btn.delete': 'Löschen',
     'sys.version': 'Version', 'sys.docs': 'Dokumente', 'sys.scan': 'Zuletzt eingelesen', 'sys.texts': 'Texte erkannt',
     'sys.ocr': 'Seiten per Texterkennung', 'sys.ocrstate': 'Texterkennung (OCR)', 'sys.on': 'aktiv', 'sys.off': 'nicht verfügbar',
@@ -493,6 +546,13 @@ const I18N = {
     'pv.bottom': 'Show reading pane below', 'pv.right': 'Show reading pane on the right',
     'pv.lay.bottom': 'Below', 'pv.lay.right': 'Right', 'pv.trash': 'Delete', 'pv.meta': 'Change title and date', 'pv.gofolder': 'Show in the folder tree',
     'mp.title': 'Collections', 'mp.new': 'New collection', 'mp.new.q': 'Name of the new collection (e.g. Tax return 2026):',
+    'auf.btn': 'Table', 'auf.title': 'Table: {name}', 'auf.csv': 'As CSV', 'auf.all': 'All documents',
+    'auf.with': 'with “{tag}”', 'auf.without': 'without “{tag}”', 'auf.date': 'Date', 'auf.doc': 'Document',
+    'auf.sum': 'Total', 'auf.sum.n': 'Total ({n} of {m} with an amount)', 'auf.empty': 'This Mappe is still empty.',
+    'auf.nofields': 'no fields', 'auf.nocols': 'No document in this Mappe has fields yet. “Fill in with AI” reads invoice number, service and amount.',
+    'auf.ki': '{n} without fields: fill in with AI', 'auf.ki.ask': 'The AI reads {n} document(s) and fills in their fields. That costs a few cents. Continue?',
+    'auf.ki.busy': 'AI reading {i} of {n} …', 'auf.ki.done': '{n} filled in – please check, AI values are coloured.',
+    'auf.ki.fail': '{n} failed: {err}', 'auf.ki.tip': 'Read by the AI, not confirmed yet',
     'mp.zip': 'Download ZIP', 'mp.pdf': 'As one PDF', 'mp.linked': 'linked', 'mp.in': 'stored in',
     'mp.out': 'Remove from collection', 'mp.added': 'Added {n} document(s) to “{name}”.', 'mp.removed': 'Removed from “{name}”.',
     'mp.rename': 'Edit …', 'mp.edit': 'Edit collection', 'mp.delete': 'Dissolve collection',
@@ -500,6 +560,22 @@ const I18N = {
     'mp.area.hint': 'Only people who may read this area see the collection. Adding needs write access there.',
     'mp.delete.q': 'Dissolve collection “{name}”? The documents stay where they are, they only lose the label.',
     'mp.empty': 'No collection yet. Create one with +, then drag documents onto it.',
+    'set.steuer': 'Taxes', 'stx.done': 'Tax return done', 'stx.props': 'Proposals ({n})', 'stx.props0': 'Proposals',
+    'stx.intro': 'A tax case is one tax return. It collects from the chosen areas and gets its own collection every year. Ordnung! proposes generously, you say yes or no.',
+    'stx.add': '+ Tax case', 'stx.ki': 'AI looks for further receipts',
+    'stx.ki.hint': 'Only when the AI is switched on under “AI”. It only sees documents no rule proposed, each once.',
+    'stx.closed': 'Finished years', 'stx.closed.none': 'No year finished yet.', 'stx.reopen': 'Bring back',
+    'stx.name': 'Name', 'stx.name.ph': 'e.g. Oliver & Hanna', 'stx.areas': 'Collects from', 'stx.owner': 'Collection belongs to',
+    'stx.remove': 'Remove', 'stx.addyear': 'Add year', 'stx.addyear.btn': 'Add',
+    'stx.addyear.open': 'Open: {years}', 'stx.addyear.ok': 'Collection “{name}” created.',
+    'stx.saved': 'Saved.', 'stx.closed.line': '{year} · {name}: {n} document(s), finished on {date}',
+    'stx.dlg.title': 'Proposals for {name}', 'stx.dlg.hint': 'Yes puts the document into the collection, No never proposes it again. Documents stay where they are.',
+    'stx.all': 'Accept all', 'stx.ai': 'Let the AI search', 'stx.ai.busy': 'AI is searching …',
+    'stx.ai.done': '{n} document(s) checked, {neu} new proposals.', 'stx.ai.more': ' {offen} left, click again.',
+    'stx.declined': 'Declined', 'stx.close': 'Done', 'stx.yes': 'Yes', 'stx.no': 'No', 'stx.undo': 'Propose again',
+    'stx.none': 'No open proposals.', 'stx.src.ki': 'AI', 'stx.src.regel': 'Rule', 'stx.to': 'belongs to',
+    'stx.done.q': 'Tax return {year} for “{name}” done? The collection disappears from the list, documents stay where they are. It can be brought back under Settings → Taxes.',
+    'stx.done.ok': 'Tax year {year} finished.', 'stx.reopened': 'The collection is back.',
     'st.trash': 'Trash', 'st.trash.days': 'Delete for good after', 'st.trash.unit': 'days',
     'st.trash.hint': 'Deleted documents go to the trash (.papierkorb in the archive). After this period Ordnung! deletes them for good, once a day. 0 means never.',
     'tr.rule': 'Documents are removed for good {n} days after deletion (Settings → Storage).',
@@ -843,6 +919,7 @@ const I18N = {
     "api.name.ph": "Name, e.g. Claude or mail sorter",
     "api.right.write": "Read and write",
     "api.right.read": "Read only",
+    "api.right.app": "Other app (Wissen!): Aufstellungen, deadlines and contracts, on behalf of a person",
     "api.add": "Create key",
     "api.fresh": "This is the new key. Copy it now – it is shown only once.",
     "api.never": "never",
@@ -901,6 +978,59 @@ const I18N = {
     'usr.adminrole': 'Admin', 'usr.userrole': 'User', 'usr.all': 'all', 'usr.none': 'none',
     'usr.delete.q': 'Really delete user {name}?', 'usr.saved': 'Saved.',
     'perm.none': 'no access', 'perm.read': 'read', 'perm.write': 'read + write',
+    'fld.title': "Fields",
+    'fld.none': "none",
+    'fld.count': "{n} value(s)",
+    'fld.ki.open': "{n} from the AI, unchecked",
+    'fld.vorlage': "Template",
+    'fld.v.none': "No template",
+    'fld.v.vertrag': "Contract",
+    'fld.v.kaufbeleg': "Purchase receipt",
+    'fld.v.rechnung': "Invoice",
+    'fld.ki': "AI",
+    'fld.ki.tip': "Read by the AI, not confirmed yet",
+    'fld.ok.one': "Correct – confirm",
+    'fld.ok.all': "Confirm all AI values",
+    'fld.del': "Remove field",
+    'fld.new': "+ Own field",
+    'fld.new.ph': "Name, e.g. meter_number",
+    'fld.new.bad': "Name: letters, digits and _ (at most 40).",
+    'fld.t.text': "Text",
+    'fld.t.betrag': "Amount",
+    'fld.t.datum': "Date",
+    'fld.t.zahl': "Number",
+    'fld.t.dauer': "Period",
+    'fld.dauer.ph': "e.g. 3 months",
+    'fld.saved': "Saved.",
+    'fld.ai': "Suggest fields with AI",
+    'fld.ai.busy': "AI is reading …",
+    'fld.ai.done': "The AI suggested values – please check them.",
+    'fld.ai.none': "The AI found nothing that fits.",
+    'fld.ib.hint': "Taken over as an AI suggestion when filed; confirm it in the preview.",
+    'fld.f.anbieter': "Provider",
+    'fld.f.vertragsnummer': "Contract number",
+    'fld.f.kundennummer': "Customer number",
+    'fld.f.betrag': "Amount",
+    'fld.f.intervall': "Interval",
+    'fld.f.beginn': "Start",
+    'fld.f.mindestlaufzeit_monate': "Minimum term (months)",
+    'fld.f.verlaengerung_monate': "Renewal (months)",
+    'fld.f.kuendigungsfrist': "Notice period",
+    'fld.f.ende': "End",
+    'fld.f.haendler': "Seller",
+    'fld.f.artikel': "Item",
+    'fld.f.preis': "Price",
+    'fld.f.kaufdatum': "Purchase date",
+    'fld.f.garantie_monate': "Warranty (months)",
+    'fld.f.seriennummer': "Serial number",
+    'fld.f.aussteller': "Issuer",
+    'fld.f.rechnungsnummer': "Invoice number",
+    'fld.f.zahlungsziel': "Due date",
+    'fld.o.monatlich': "monthly",
+    'fld.o.vierteljährlich': "quarterly",
+    'fld.o.halbjährlich': "half-yearly",
+    'fld.o.jährlich': "yearly",
+    'fld.o.einmalig': "once",
     'btn.cancel': 'Cancel', 'btn.save': 'Save', 'btn.edit': 'Edit', 'btn.delete': 'Delete',
     'sys.version': 'Version', 'sys.docs': 'Documents', 'sys.scan': 'Last scan', 'sys.texts': 'Texts extracted',
     'sys.ocr': 'Pages via OCR', 'sys.ocrstate': 'Text recognition (OCR)', 'sys.on': 'active', 'sys.off': 'not available',
@@ -977,11 +1107,14 @@ const store = {
 
 // ------------------------------------------------------------------- api
 
+// this tab, so that it can skip the change events it caused itself (see Live)
+const CLIENT_ID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+
 async function api(path, options = {}) {
   const res = await fetch('api/' + path, {
     credentials: 'same-origin',
-    headers: options.body ? { 'Content-Type': 'application/json' } : {},
     ...options,
+    headers: { 'X-Client-Id': CLIENT_ID, ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) },
   });
   if (res.status === 401) { showLogin(); throw new Error('unauthorized'); }
   if (!res.ok) {
@@ -1074,6 +1207,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => appl
 // ----------------------------------------------------------------- views
 
 async function showLogin() {
+  Live.stop();
   $('view-app').hidden = true;
   $('view-login').hidden = false;
   let setup = { needed: false, home: true };
@@ -1109,6 +1243,71 @@ async function showApp() {
   await Promise.all([loadTree(), loadDocs(), loadStatus(), loadTags()]);
   updateImportButton();
   loadUpdate();
+  Live.start();
+}
+
+// ------------------------------------------------------------------ live
+
+// The server says what changed (/api/events): another tab, another device, the API, MCP or a
+// scan. Only the topic comes along; this page reloads what it shows, with its own rights.
+// Open forms, the editor and the selection stay as they are.
+const Live = {
+  src: null,
+  pending: new Set(),
+  timer: null,
+  start() {
+    if (!window.EventSource || (this.src && this.src.readyState !== EventSource.CLOSED)) return;
+    this.src = new EventSource('api/events');
+    this.src.addEventListener('change', ev => {
+      let data;
+      try { data = JSON.parse(ev.data); } catch { return; }
+      if (data.origin === CLIENT_ID) return;       // this tab did it and shows it already
+      data.topics.forEach(topic => this.pending.add(topic));
+      this.later();
+    });
+    this.src.addEventListener('resync', () => {     // restart or long away: events got lost
+      ['docs', 'inbox'].forEach(topic => this.pending.add(topic));
+      this.later();
+    });
+  },
+  stop() {
+    if (this.src) this.src.close();
+    this.src = null;
+  },
+  later() {                                         // a burst of changes, one reload
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.apply(), 300);
+  },
+  async apply() {
+    if (document.hidden || !State.me) return;       // caught up when the tab is shown again
+    const topics = this.pending;
+    this.pending = new Set();
+    try {
+      if (topics.has('docs')) {
+        await refreshAreas();
+        loadTree();
+        loadDocs(false, true);
+        loadTags();
+        if (!$('trashpage').hidden) loadTrash();
+        felderReload();
+      }
+      if (topics.has('docs') || topics.has('inbox')) loadStatus();
+      if (topics.has('inbox') && !$('inboxpage').hidden) loadInbox();
+    } catch { /* the next change tries again */ }
+  },
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Live.pending.size) Live.apply(); });
+
+// a new or renamed area elsewhere: the chips follow, the choice made here stays
+async function refreshAreas() {
+  const areas = await api('areas');
+  const before = State.areas.map(a => a.name);
+  const all = before.every(n => State.active.has(n));
+  State.areas = areas;
+  const names = areas.map(a => a.name);
+  State.active = new Set(names.filter(n => State.active.has(n) || (all && !before.includes(n))));
+  if (!State.active.size) State.active = new Set(names);
+  renderChips();
 }
 
 // ----------------------------------------------------------------- chips
@@ -1289,7 +1488,7 @@ function selectFolder(path) {
 
 let listToken = 0;
 
-async function loadDocs(append = false) {
+async function loadDocs(append = false, keep = false) {
   const token = ++listToken;
   const offset = append ? State.items.length : 0;
   const searching = State.query.trim().length > 0;
@@ -1303,7 +1502,8 @@ async function loadDocs(append = false) {
     'q=' + encodeURIComponent(State.query),
     'sort=' + (bestFirst() ? 'relevance' : State.sort),
     'desc=' + State.desc,
-    'limit=' + PAGE,
+    // keep: reload as many as are shown, so the list does not jump back to the top
+    'limit=' + (keep ? Math.max(PAGE, State.items.length) : PAGE),
     'offset=' + offset,
   ].join('&');
   const data = await api('documents?' + params);
@@ -1351,10 +1551,13 @@ function renderList() {
   const inMappe = !!State.mappe && !State.query.trim();
   $('list-mappe-actions').hidden = !inMappe;
   if (inMappe) {
-    const q = 'api/mappen/download?name=' + encodeURIComponent(State.mappe);
+    const sy = stxYear(State.mappe);
+    const q = sy ? `api/steuer/download?fall=${encodeURIComponent(sy.fall.id)}&jahr=${sy.jahr}`
+      : 'api/mappen/download?name=' + encodeURIComponent(State.mappe);
     $('mappe-zip').href = q + '&format=zip';
     $('mappe-pdf').href = q + '&format=pdf';
   }
+  renderSteuerActions(inMappe);
   $('list-tagfilter').innerHTML = [...State.tags].filter(tag => tag !== State.mappe).map(tag =>
     `<button type="button" class="tag tag--filter" data-tag="${esc(tag)}" title="${esc(t('tags.del'))}">${esc(tag)} ×</button>`).join('');
   $('list-tagfilter').querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => toggleTagFilter(b.dataset.tag)));
@@ -1379,8 +1582,9 @@ function renderList() {
         : `<div class="doc-folder">${esc(isAlt(doc.folder) ? altLabel(doc.folder) : (doc.folder || t('tree.root')))}</div>`) : '') +
       (doc.snippet ? `<div class="doc-snippet">${highlight(doc.snippet)}</div>` : '');
     const shownTags = (doc.tags || []).filter(x => !(linked && x === State.mappe));
-    const tags = shownTags.length
-      ? `<div class="tag-row">${shownTags.map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>` : '';
+    const stxB = linked && stxYear(State.mappe) ? (Stx.bereich[doc.sha256] || 'sonstiges') : null;
+    const tags = shownTags.length || stxB
+      ? `<div class="tag-row">${stxB ? stxBereichSelect(stxB, canWrite(doc)) : ''}${shownTags.map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>` : '';
     tr.innerHTML =
       `<td class="fd-table__cell col-check"><input type="checkbox"${State.sel.has(doc.id) ? ' checked' : ''} aria-label="${esc(doc.title)}"></td>` +
       `<td class="fd-table__cell col-date">${esc(formatDate(doc.date))}</td>` +
@@ -1398,6 +1602,17 @@ function renderList() {
     const menuBtn = tr.querySelector('.doc-menu');
     menuBtn.addEventListener('click', ev => { ev.stopPropagation(); docMenu(menuBtn, doc); });
     tr.querySelector('.col-menu').addEventListener('click', ev => ev.stopPropagation());
+    const bsel = tr.querySelector('.stx-bereich');
+    if (bsel) {
+      bsel.addEventListener('click', ev => ev.stopPropagation());
+      bsel.addEventListener('change', async () => {
+        try {
+          await api('steuer/bereich', { method: 'POST', body: JSON.stringify({ id: doc.id, bereich: bsel.value }) });
+          Stx.bereich[doc.sha256] = bsel.value;
+          loadSteuer();
+        } catch (e) { toast(esc(e.message)); }
+      });
+    }
     const go = tr.querySelector('.goto-folder');
     if (go) go.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); selectFolder(go.dataset.folder); });
     if (linked && canWrite(doc)) {
@@ -1504,13 +1719,13 @@ function initLayout() {
     applyLayout();
   });
 
-  const sideSplitter = (handleId, varName, storeKey, fromRight) => {
+  const sideSplitter = (handleId, varName, storeKey, fromRight, min = 180) => {
     const saved = store.get(storeKey, null);
     if (saved) document.documentElement.style.setProperty(varName, saved + 'px');
     let width = saved;
     makeSplitter($(handleId), e => {
       const box = $(handleId).parentElement.getBoundingClientRect();
-      width = Math.round(clamp(fromRight ? box.right - e.clientX : e.clientX - box.left, 180, box.width * 0.6));
+      width = Math.round(clamp(fromRight ? box.right - e.clientX : e.clientX - box.left, min, box.width * 0.6));
       document.documentElement.style.setProperty(varName, width + 'px');
     }, () => store.set(storeKey, width));
     $(handleId).addEventListener('dblclick', () => {
@@ -1521,6 +1736,7 @@ function initLayout() {
   sideSplitter('split-rules', '--rules-w', 'rulesWidth', false);
   sideSplitter('split-import', '--import-w', 'importWidth', true);
   sideSplitter('split-inbox', '--inbox-w', 'inboxWidth', false);
+  sideSplitter('split-ib-form', '--ib-form-w', 'inboxFormWidth', false, 300);
 
   $('pv-layout').addEventListener('click', () => {
     Layout.pvPos = Layout.pvPos === 'bottom' ? 'right' : 'bottom';
@@ -1568,7 +1784,248 @@ function openPreview(doc) {
   else body.innerHTML = `<p class="preview__none">${esc(t('pv.none'))}</p>`;
   $('preview').hidden = false;
   $('split-preview').hidden = false;
+  felderShow(doc);
   renderList();
+}
+
+// -------------------------------------------------------------- fields
+// Values a document carries (Vertrag, Kaufbeleg, Rechnung, own fields), stored per content on the server.
+// Values the AI proposed are marked and count only once somebody confirms them.
+
+const Fld = { vorlagen: null, doc: null, rec: null, dirty: false, busy: false };
+const tf = (key, fallback) => { const v = t(key); return v === key ? fallback : v; };
+const fldLabel = f => tf('fld.f.' + f.name, f.label || f.name.replace(/_/g, ' '));
+const fldVorlage = v => tf('fld.v.' + v.id, v.label);
+
+async function fldTemplates() {
+  if (!Fld.vorlagen) Fld.vorlagen = (await api('felder/vorlagen')).vorlagen;
+  return Fld.vorlagen;
+}
+
+// every field the record may show: the template's, then the free ones
+function fldSpecs(rec) {
+  const v = (Fld.vorlagen || []).find(x => x.id === rec.vorlage);
+  const out = v ? v.felder.map(f => ({ ...f })) : [];
+  const have = new Set(out.map(f => f.name));
+  const extra = { ...(rec.zusatz || {}) };
+  Object.keys(rec.werte || {}).forEach(n => { if (!have.has(n) && !extra[n]) extra[n] = { typ: 'text' }; });
+  Object.entries(extra).forEach(([name, z]) => { if (!have.has(name)) out.push({ name, typ: z.typ || 'text', label: name.replace(/_/g, ' '), frei: true }); });
+  return out;
+}
+
+// stored form → what the input shows ("12.99" → "12,99" in German)
+function fldShow(f, value) {
+  if (!value) return '';
+  if (f.typ === 'betrag') return Number(value).toLocaleString(LANG, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+  if (f.typ === 'zahl') return LANG === 'en' ? value : value.replace('.', ',');
+  return value;
+}
+
+function fldText(f, value) {
+  if (f.typ === 'betrag') return Number(value).toLocaleString(LANG, { style: 'currency', currency: 'EUR' });
+  if (f.typ === 'datum') return formatDate(value);
+  if (f.typ === 'auswahl') return tf('fld.o.' + value, value);
+  return fldShow(f, value);
+}
+
+function fldSummary(rec) {
+  if (!rec || (!rec.vorlage && !Object.keys(rec.werte || {}).length)) return t('fld.none');
+  const v = (Fld.vorlagen || []).find(x => x.id === rec.vorlage);
+  const n = Object.keys(rec.werte || {}).length;
+  const ki = Object.values(rec.quelle || {}).filter(q => q === 'ki').length;
+  return [v ? fldVorlage(v) : t('fld.v.none'), t('fld.count', { n }), ki ? t('fld.ki.open', { n: ki }) : '']
+    .filter(Boolean).join(' · ');
+}
+
+async function felderShow(doc) {
+  const box = $('pv-felder');
+  Fld.doc = doc;
+  Fld.dirty = false;
+  Fld.rec = doc.felder || { vorlage: null, werte: {}, quelle: {}, zusatz: {} };
+  box.open = store.get('felderOpen', false);
+  try {
+    await fldTemplates();
+    if (!doc.felder) {                                // the list does not carry them
+      const r = await api(`documents/${doc.id}/felder`);
+      delete r.writable;
+      doc.felder = r;
+    }
+  } catch { if (Fld.doc === doc) box.hidden = true; return; }
+  if (Fld.doc !== doc) return;
+  Fld.rec = doc.felder;
+  const empty = !Fld.rec.vorlage && !Object.keys(Fld.rec.werte || {}).length && !Object.keys(Fld.rec.zusatz || {}).length;
+  box.hidden = empty && !canWrite(doc);              // readers only see fields that exist
+  felderRender();
+}
+
+function felderRender() {
+  const doc = Fld.doc, rec = Fld.rec;
+  if (!doc) return;
+  $('pv-felder-sum').textContent = fldSummary(rec);
+  const body = $('pv-felder-body');
+  const write = canWrite(doc);
+  const specs = fldSpecs(rec);
+  const ki = Object.values(rec.quelle || {}).some(q => q === 'ki');
+  const input = f => {
+    const v = fldShow(f, rec.werte[f.name]);
+    const dis = write ? '' : ' disabled';
+    const id = `fld-in-${f.name}`;
+    if (f.typ === 'auswahl') {
+      return `<select class="fd-input set-select" id="${id}" data-f="${esc(f.name)}"${dis}><option value=""></option>` +
+        f.optionen.map(o => `<option value="${esc(o)}"${o === rec.werte[f.name] ? ' selected' : ''}>${esc(tf('fld.o.' + o, o))}</option>`).join('') + '</select>';
+    }
+    const type = f.typ === 'datum' ? 'date' : 'text';
+    const mode = f.typ === 'betrag' || f.typ === 'zahl' ? ' inputmode="decimal"' : '';
+    const ph = f.typ === 'betrag' ? ' placeholder="0,00 €"' : f.typ === 'dauer' ? ` placeholder="${esc(t('fld.dauer.ph'))}"` :
+      f.standard ? ` placeholder="${esc(f.standard)}"` : '';
+    return `<input class="fd-input" id="${id}" type="${type}" data-f="${esc(f.name)}" value="${esc(v)}"${mode}${ph}${dis}>`;
+  };
+  const rows = specs.map(f => {
+    const isKi = rec.quelle[f.name] === 'ki' && rec.werte[f.name];
+    const side = isKi
+      ? `<span class="fld-ki" title="${esc(t('fld.ki.tip'))}">${esc(t('fld.ki'))}` +
+        (write ? `<button type="button" class="fd-button fd-button--transparent fld-ok" data-f="${esc(f.name)}" title="${esc(t('fld.ok.one'))}">✓</button>` : '') + '</span>'
+      : (f.frei && write ? `<button type="button" class="fd-button fd-button--transparent fld-del" data-f="${esc(f.name)}" title="${esc(t('fld.del'))}">×</button>` : '<span></span>');
+    return `<div class="fld-row${isKi ? ' fld-row--ki' : ''}" style="display:contents"><label class="fd-form-label" for="fld-in-${esc(f.name)}">${esc(fldLabel(f))}</label>${input(f)}${side}</div>`;
+  }).join('');
+  body.innerHTML =
+    (write || rec.vorlage ? `<div class="fld-top"><label class="fd-form-label" for="fld-vorlage">${esc(t('fld.vorlage'))}</label>` +
+      `<select id="fld-vorlage" class="fd-input set-select"${write ? '' : ' disabled'}><option value="">${esc(t('fld.v.none'))}</option>` +
+      Fld.vorlagen.map(v => `<option value="${v.id}"${v.id === rec.vorlage ? ' selected' : ''}>${esc(fldVorlage(v))}</option>`).join('') +
+      '</select></div>' : '') +
+    (rows ? `<div class="fld-grid">${rows}</div>` : '') +
+    (write ? `<div class="fld-add"><input id="fld-new-name" class="fd-input" placeholder="${esc(t('fld.new.ph'))}" maxlength="40">` +
+      `<select id="fld-new-typ" class="fd-input set-select">${['text', 'betrag', 'datum', 'zahl', 'dauer'].map(x => `<option value="${x}">${esc(t('fld.t.' + x))}</option>`).join('')}</select>` +
+      `<button type="button" id="fld-new" class="fd-button fd-button--transparent">${esc(t('fld.new'))}</button></div>` +
+      `<div class="fld-actions"><button type="button" id="fld-save" class="fd-button fd-button--emphasized"${Fld.dirty ? '' : ' disabled'}>${esc(t('btn.save'))}</button>` +
+      (ki ? `<button type="button" id="fld-ok-all" class="fd-button">${esc(t('fld.ok.all'))}</button>` : '') +
+      (State.status && State.status.ai ? `<button type="button" id="fld-ai" class="fd-button fd-button--transparent">${esc(t('fld.ai'))}</button>` : '') +
+      `<span id="fld-msg" class="form-msg"></span></div>` : '');
+  if (!write) return;
+  const changed = () => { Fld.dirty = true; $('fld-save').disabled = false; };
+  body.querySelectorAll('[data-f]').forEach(el => {
+    if (el.matches('input, select')) el.addEventListener('input', changed);
+    if (el.matches('input')) el.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); felderSave(); } });
+  });
+  $('fld-vorlage').addEventListener('change', () => {
+    fldRead();
+    Fld.rec.vorlage = $('fld-vorlage').value || null;
+    const v = Fld.vorlagen.find(x => x.id === Fld.rec.vorlage);
+    (v ? v.felder : []).forEach(f => { if (f.standard && !Fld.rec.werte[f.name]) Fld.rec.werte[f.name] = f.standard; });
+    Fld.dirty = true;
+    felderRender();
+  });
+  $('fld-new').addEventListener('click', () => {
+    const name = $('fld-new-name').value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (!/^[a-zäöüß][a-z0-9äöüß_]{0,39}$/.test(name)) { setMsg($('fld-msg'), t('fld.new.bad'), false); return; }
+    fldRead();
+    Fld.rec.zusatz = { ...(Fld.rec.zusatz || {}), [name]: { typ: $('fld-new-typ').value } };
+    Fld.dirty = true;
+    felderRender();
+    $('fld-in-' + name)?.focus();
+  });
+  body.querySelectorAll('.fld-del').forEach(b => b.addEventListener('click', () => {
+    fldRead();
+    delete Fld.rec.werte[b.dataset.f];
+    delete Fld.rec.quelle[b.dataset.f];
+    if (Fld.rec.zusatz) delete Fld.rec.zusatz[b.dataset.f];
+    Fld.dirty = true;
+    felderRender();
+  }));
+  body.querySelectorAll('.fld-ok').forEach(b => b.addEventListener('click', () => felderConfirm([b.dataset.f])));
+  $('fld-ok-all')?.addEventListener('click', () => felderConfirm(null));
+  $('fld-ai')?.addEventListener('click', felderAI);
+  $('fld-save').addEventListener('click', felderSave);
+}
+
+// what the inputs say now; an AI value that was changed counts as typed by hand
+function fldRead() {
+  const rec = Fld.rec;
+  document.querySelectorAll('#pv-felder-body [data-f]').forEach(el => {
+    if (!el.matches('input, select')) return;
+    const name = el.dataset.f;
+    const spec = fldSpecs(rec).find(f => f.name === name) || { typ: 'text' };
+    const before = fldShow(spec, rec.werte[name]);
+    const now = el.value.trim();
+    if (now === before) return;
+    if (now) rec.werte[name] = now; else delete rec.werte[name];
+    rec.quelle[name] = 'hand';
+  });
+}
+
+async function felderSave() {
+  if (Fld.busy || !Fld.doc) return;
+  fldRead();
+  const doc = Fld.doc;
+  Fld.busy = true;
+  try {
+    const r = await api(`documents/${doc.id}/felder`, { method: 'PUT', body: JSON.stringify({
+      vorlage: Fld.rec.vorlage, werte: Fld.rec.werte, quelle: Fld.rec.quelle, zusatz: Fld.rec.zusatz || {} }) });
+    if (Fld.doc !== doc) return;
+    Fld.rec = doc.felder = r;
+    Fld.dirty = false;
+    felderRender();
+    setMsg($('fld-msg'), t('fld.saved'), true);
+  } catch (e) { setMsg($('fld-msg'), e.message, false); }
+  finally { Fld.busy = false; }
+}
+
+async function felderConfirm(names) {
+  const doc = Fld.doc;
+  if (Fld.dirty) { await felderSave(); if (Fld.dirty) return; }
+  try {
+    const r = await api(`documents/${doc.id}/felder/bestaetigen`, { method: 'POST', body: JSON.stringify({ felder: names }) });
+    if (Fld.doc !== doc) return;
+    Fld.rec = doc.felder = r;
+    felderRender();
+  } catch (e) { setMsg($('fld-msg'), e.message, false); }
+}
+
+async function felderAI() {
+  const doc = Fld.doc;
+  if (Fld.dirty) { await felderSave(); if (Fld.dirty) return; }
+  const btn = $('fld-ai');
+  btn.disabled = true;
+  btn.textContent = t('fld.ai.busy');
+  try {
+    const r = await api(`documents/${doc.id}/felder/ki`, { method: 'POST' });
+    if (Fld.doc !== doc) return;
+    Fld.rec = doc.felder = { vorlage: r.vorlage, werte: r.werte, quelle: r.quelle, zusatz: r.zusatz };
+    felderRender();
+    setMsg($('fld-msg'), t(r.found ? 'fld.ai.done' : 'fld.ai.none'), r.found);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = t('fld.ai');
+    setMsg($('fld-msg'), e.message, false);
+  }
+}
+
+// a change from elsewhere (another tab, MCP): show it unless something is being typed here
+async function felderReload() {
+  const doc = Fld.doc;
+  if (!doc || Fld.dirty || Fld.busy || $('preview').hidden) return;
+  try {
+    const r = await api(`documents/${doc.id}/felder`);
+    if (Fld.doc !== doc || Fld.dirty) return;
+    delete r.writable;
+    if (JSON.stringify(r) === JSON.stringify(Fld.rec)) return;
+    Fld.rec = doc.felder = r;
+    felderRender();
+  } catch { /* gone: the list reload closes it */ }
+}
+
+// inbox: what the AI read from the document, stored as a proposal when it is filed
+function inboxFelder(s) {
+  const f = s && s.felder;
+  const box = $('ib-felder');
+  const show = !!(f && f.vorlage && Fld.vorlagen);
+  box.hidden = $('ib-felder-label').hidden = !show;
+  if (!show) { if (f && f.vorlage) fldTemplates().then(() => inboxFelder(s)).catch(() => {}); return; }
+  const v = Fld.vorlagen.find(x => x.id === f.vorlage);
+  const specs = fldSpecs(f);
+  box.innerHTML = `<strong>${esc(v ? fldVorlage(v) : f.vorlage)}</strong><span class="fld-ki">${esc(t('fld.ki'))}</span><br>` +
+    specs.filter(x => f.werte[x.name]).map(x => `${esc(fldLabel(x))}: ${esc(fldText(x, f.werte[x.name]))}`).join(' · ') +
+    `<br><span class="set-hint">${esc(t('fld.ib.hint'))}</span>`;
 }
 
 // Share: the system's own sheet (iPhone, iPad, Android, Mac) – mail, messages, AirDrop, print, save to files.
@@ -1632,6 +2089,7 @@ function printDoc() {
 
 function closePreview() {
   State.selected = null;
+  Fld.doc = null;
   $('preview').hidden = true;
   $('split-preview').hidden = true;
   $('pv-body').innerHTML = '';
@@ -1660,12 +2118,18 @@ async function loadStatus() {
 
 // -------------------------------------------------------------- settings
 
-const PANES = { allgemein: 'general', konto: 'account', benutzer: 'users', ordner: 'storage', ablage: 'storage', ki: 'ai', email: 'mail',
+const PANES = { allgemein: 'general', konto: 'account', benutzer: 'users', ordner: 'storage', ablage: 'storage', ki: 'ai', steuer: 'steuer', email: 'mail',
   sicherheit: 'security', verbindungen: 'connections', api: 'connections', system: 'system', ueber: 'about' };
-const ADMIN_PANES = new Set(['users', 'storage', 'ai', 'mail', 'security', 'connections', 'system']);
+const ADMIN_PANES = new Set(['users', 'storage', 'ai', 'steuer', 'mail', 'security', 'connections', 'system']);
 
 function route() {
   if (!State.me) return;
+  // a link from elsewhere (Wissen!'s Aufstellung): #/dok/<id> opens that document in the archive
+  const dok = location.hash.match(/^#\/dok\/([A-Za-z0-9]{4,64})$/);
+  if (dok) {
+    history.replaceState(null, '', '#/');
+    api('documents/' + dok[1]).then(openPreview).catch(e => toast(esc(e.message)));
+  }
   const m = location.hash.match(/^#\/einstellungen(?:\/([a-z]+))?/);
   const r = State.me.is_admin ? location.hash.match(/^#\/regeln(?:\/(.*))?$/) : null;
   const imp = State.me.is_admin && /^#\/import/.test(location.hash);
@@ -1701,7 +2165,7 @@ function showPane(pane) {
   if (pane === 'security') loadSecurity();
   if (pane === 'general') $('set-theme').value = theme;
   if (pane === 'connections') { loadApiKey(); loadMcp(); loadDav(); }
-  const loaders = { mail: loadMail, ai: loadAI, about: loadAbout, storage: loadStorage, system: loadSystem };
+  const loaders = { mail: loadMail, ai: loadAI, steuer: loadSteuerSettings, about: loadAbout, storage: loadStorage, system: loadSystem };
   syncNeeds();
   // the loaders set the switches only once their data is in; grey out the dependent rows after that
   if (loaders[pane]) Promise.resolve(loaders[pane]()).finally(syncNeeds);
@@ -2134,7 +2598,8 @@ async function loadApiKey() {
       `<td class="fd-table__cell"><b>${esc(k.name)}</b> <span class="field-hint">…${esc(k.hint)}</span></td>` +
       `<td class="fd-table__cell"><select class="fd-input api-right-sel">` +
       `<option value="write"${k.right === 'write' ? ' selected' : ''}>${esc(t('api.right.write'))}</option>` +
-      `<option value="read"${k.right === 'read' ? ' selected' : ''}>${esc(t('api.right.read'))}</option></select></td>` +
+      `<option value="read"${k.right === 'read' ? ' selected' : ''}>${esc(t('api.right.read'))}</option>` +
+      `<option value="app"${k.right === 'app' ? ' selected' : ''}>${esc(t('api.right.app'))}</option></select></td>` +
       `<td class="fd-table__cell">${esc(shortTime(k.made))}</td>` +
       `<td class="fd-table__cell">${esc(k.last ? shortTime(k.last) : t('api.never'))}</td>` +
       `<td class="fd-table__cell api-actions"><button type="button" class="fd-button fd-button--transparent" data-k="renew">${esc(t('api.renew'))}</button>` +
@@ -3061,6 +3526,7 @@ function showItem(it) {
   $('ib-title').value = s.title || '';
   $('ib-title').placeholder = s.title_fallback || '';
   $('ib-date').value = s.date || s.date_fallback || '';
+  inboxFelder(s);
   Inb.tags = [];
   tagEditor($('ib-tags'), [], async tags => { Inb.tags = tags; return tags; });
   const done = it.status !== 'new';
@@ -3618,6 +4084,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
   $('pv-close').addEventListener('click', closePreview);
+  $('pv-felder').addEventListener('toggle', () => store.set('felderOpen', $('pv-felder').open));
   $('pv-share').addEventListener('click', shareDoc);
   $('pv-print').addEventListener('click', printDoc);
   $('acc-lang').value = LANG;
@@ -3657,6 +4124,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     setTimeout(loadSystem, 4000);
   });
   $('mappe-new').addEventListener('click', newMappe);
+  initSteuer();
+  initAufstellung();
   $('btn-tree').addEventListener('click', () => $('tree-panel').classList.toggle('is-open'));
   $('tree-expand').addEventListener('click', () => setAllOpen(true));
   $('tree-collapse').addEventListener('click', () => setAllOpen(false));
@@ -4527,6 +4996,7 @@ function longPress(el, fire) {
 // ------------------------------------------------------------ Mappen
 
 async function loadMappen() {
+  loadSteuer();
   try { State.mappen = await api('mappen?' + areaParam()); } catch { return; }
   if (State.mappe && !State.mappen.some(m => m.name === State.mappe)) State.mappe = null;
   renderMappen();
@@ -4546,6 +5016,7 @@ function renderMappen() {
     row.innerHTML = `<span class="tree-caret">📎</span><span class="tree-name">${esc(m.name)}</span>` +
       `<span class="area-dot" style="--dot:${areaColor(m.area)}"></span>` +
       `<span class="tree-count">${m.count}</span>` +
+      (stxYear(m.name)?.vorschlaege ? `<span class="stx-badge" title="${esc(t('stx.props', { n: stxYear(m.name).vorschlaege }))}">${stxYear(m.name).vorschlaege}</span>` : '') +
       `<button type="button" class="tree-menu" aria-label="${esc(t('fo.menu'))}">⋯</button>`;
     row.addEventListener('click', () => selectMappe(m.name));
     const menuBtn = row.querySelector('.tree-menu');
@@ -4557,6 +5028,7 @@ function renderMappen() {
 
 function selectMappe(name) {
   State.mappe = name;
+  loadSteuerMembers();
   State.tags = new Set([name]);
   State.query = '';
   $('search').value = '';
@@ -4717,5 +5189,395 @@ function initUpload() {
     } finally {
       btn.disabled = false;
     }
+  });
+}
+
+// ------------------------------------------------------------ Steuer
+// A tax case ("Oliver & Hanna") has one Mappe per year. Proposals come from folders, words and the AI;
+// a person says yes or no. "Steuer erledigt" closes the year: the Mappe goes, it can come back.
+
+const Stx = { data: null, bereich: {}, current: null };
+
+const stxLabel = id => ((Stx.data?.bereiche || []).find(b => b.id === id) || {}).label || id;
+
+// {fall, jahr, vorschlaege, …} for a Mappe that is an open tax year, else null
+function stxYear(name) {
+  if (!Stx.data || !name) return null;
+  for (const fall of Stx.data.faelle) {
+    for (const y of fall.jahre) {
+      if (y.status === 'offen' && y.mappe === name) return { ...y, fall };
+    }
+  }
+  return null;
+}
+
+async function loadSteuer() {
+  try { Stx.data = await api('steuer'); } catch { return; }
+  renderMappen();
+  if (State.mappe && stxYear(State.mappe)) renderSteuerActions(!State.query.trim());
+}
+
+async function loadSteuerMembers() {
+  const sy = stxYear(State.mappe);
+  if (!sy) return;
+  try {
+    const r = await api(`steuer/dokumente?fall=${encodeURIComponent(sy.fall.id)}&jahr=${sy.jahr}`);
+    Stx.bereich = Object.fromEntries(r.items.map(d => [d.sha256, d.bereich]));
+    renderList();
+  } catch { /* the list works without */ }
+}
+
+function stxBereichSelect(current, writable) {
+  const opts = (Stx.data?.bereiche || []).map(b =>
+    `<option value="${esc(b.id)}"${b.id === current ? ' selected' : ''}>${esc(b.label)}</option>`).join('');
+  return `<select class="stx-bereich"${writable ? '' : ' disabled'} aria-label="${esc(t('col.area'))}">${opts}</select>`;
+}
+
+function renderSteuerActions(inMappe) {
+  const sy = inMappe ? stxYear(State.mappe) : null;
+  $('steuer-props').hidden = !sy || !sy.fall.writable;
+  $('steuer-done').hidden = !sy || !sy.fall.writable;
+  if (sy) $('steuer-props').textContent = sy.vorschlaege ? t('stx.props', { n: sy.vorschlaege }) : t('stx.props0');
+}
+
+function initSteuer() {
+  $('steuer-props').addEventListener('click', () => { const sy = stxYear(State.mappe); if (sy) openSteuerDialog(sy); });
+  $('steuer-done').addEventListener('click', steuerDone);
+  $('stx-close').addEventListener('click', () => $('stx-dlg').close());
+  $('stx-dlg').addEventListener('close', async () => { await loadSteuer(); await loadMappen(); loadSteuerMembers(); loadDocs(); });
+  $('stx-all').addEventListener('click', async () => {
+    const ids = (Stx.current?.items || []).map(d => d.id);
+    if (ids.length) await stxDecide(ids, 'ja');
+  });
+  $('stx-ai').addEventListener('click', stxAskAI);
+  $('stx-add').addEventListener('click', () => { stxReadForm(); Stx.form.push({ name: '', areas: [] }); renderSteuerForm(); });
+  $('stx-save').addEventListener('click', saveSteuerSettings);
+}
+
+async function steuerDone() {
+  const sy = stxYear(State.mappe);
+  if (!sy || !confirm(t('stx.done.q', { year: sy.jahr, name: sy.fall.name }))) return;
+  try {
+    await api('steuer/abschliessen', { method: 'POST', body: JSON.stringify({ fall: sy.fall.id, jahr: sy.jahr }) });
+    toast(esc(t('stx.done.ok', { year: sy.jahr })), null, 4000);
+    State.tags.delete(State.mappe);
+    State.mappe = null;
+    await loadSteuer();
+    await loadMappen();
+    loadTags();
+    loadDocs();
+  } catch (e) { toast(esc(e.message)); }
+}
+
+async function openSteuerDialog(sy) {
+  Stx.current = { fall: sy.fall, jahr: sy.jahr, items: [], declined: [] };
+  $('stx-dlg-title').textContent = t('stx.dlg.title', { name: sy.mappe });
+  $('stx-dlg-msg').textContent = '';
+  $('stx-ai').hidden = !Stx.data?.ki;
+  await stxLoadProposals();
+  $('stx-dlg').showModal();
+}
+
+async function stxLoadProposals() {
+  const c = Stx.current;
+  try {
+    const r = await api(`steuer/vorschlaege?fall=${encodeURIComponent(c.fall.id)}&jahr=${c.jahr}`);
+    c.items = r.items;
+    c.declined = r.abgelehnt;
+  } catch (e) { $('stx-dlg-msg').textContent = e.message; return; }
+  renderSteuerDialog();
+}
+
+function renderSteuerDialog() {
+  const c = Stx.current;
+  const others = (Stx.data?.faelle || []).filter(f => f.id !== c.fall.id && f.writable);
+  const list = $('stx-list');
+  list.innerHTML = c.items.length ? '' : `<p class="set-hint">${esc(t('stx.none'))}</p>`;
+  $('stx-all').disabled = !c.items.length;
+  let last = null;
+  for (const d of c.items.slice().sort((a, b) => stxOrder(a.bereich) - stxOrder(b.bereich) || (a.date || '').localeCompare(b.date || ''))) {
+    if (d.bereich !== last) {
+      last = d.bereich;
+      const h = document.createElement('h5');
+      h.className = 'stx-group';
+      h.textContent = stxLabel(d.bereich);
+      list.appendChild(h);
+    }
+    const row = document.createElement('div');
+    row.className = 'stx-row';
+    row.innerHTML =
+      `<span class="stx-date">${esc(formatDate(d.date))}</span>` +
+      `<span class="stx-main"><a href="api/documents/${esc(d.id)}/file" target="_blank" rel="noopener">${esc(d.title)}</a>` +
+      `<span class="stx-sub">${esc(areaLabel(d.area))} · ${esc((d.folder || '').replaceAll('/', ' › '))} · ` +
+      `${esc(t('stx.src.' + d.quelle))}${d.grund ? ': ' + esc(d.grund) : ''}</span></span>` +
+      stxBereichSelect(d.bereich, true) +
+      (others.length ? `<select class="stx-to" aria-label="${esc(t('stx.to'))}"><option value="">${esc(c.fall.name)}</option>` +
+        others.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('') + '</select>' : '') +
+      `<button type="button" class="fd-button stx-yes">${esc(t('stx.yes'))}</button>` +
+      `<button type="button" class="fd-button fd-button--transparent stx-no">${esc(t('stx.no'))}</button>`;
+    const bsel = row.querySelector('.stx-bereich');
+    bsel.addEventListener('change', () => { d.bereich = bsel.value; });
+    const to = row.querySelector('.stx-to');
+    row.querySelector('.stx-yes').addEventListener('click', () => stxDecide([d.id], 'ja', d.bereich, to?.value || null));
+    row.querySelector('.stx-no').addEventListener('click', () => stxDecide([d.id], 'nein'));
+    list.appendChild(row);
+  }
+  const dec = $('stx-declined');
+  $('stx-declined-box').hidden = !c.declined.length;
+  dec.innerHTML = '';
+  for (const d of c.declined) {
+    const row = document.createElement('div');
+    row.className = 'stx-row';
+    row.innerHTML = `<span class="stx-date">${esc(formatDate(d.date))}</span>` +
+      `<span class="stx-main"><a href="api/documents/${esc(d.id)}/file" target="_blank" rel="noopener">${esc(d.title)}</a></span>` +
+      `<button type="button" class="fd-button fd-button--transparent">${esc(t('stx.undo'))}</button>`;
+    row.querySelector('button').addEventListener('click', () => stxDecide([d.id], 'offen'));
+    dec.appendChild(row);
+  }
+}
+
+function stxOrder(id) {
+  const i = (Stx.data?.bereiche || []).findIndex(b => b.id === id);
+  return i < 0 ? 99 : i;
+}
+
+async function stxDecide(ids, status, bereich = null, toFall = null) {
+  const c = Stx.current;
+  try {
+    if (status === 'ja' && !bereich && ids.length > 1) {
+      // "accept all": every document keeps the Bereich shown for it
+      const groups = {};
+      for (const d of c.items.filter(x => ids.includes(x.id))) (groups[d.bereich] ||= []).push(d.id);
+      for (const [b, g] of Object.entries(groups)) {
+        await api('steuer/entscheiden', { method: 'POST', body: JSON.stringify({ fall: c.fall.id, jahr: c.jahr, ids: g, status, bereich: b }) });
+      }
+    } else {
+      await api('steuer/entscheiden', { method: 'POST', body: JSON.stringify({
+        fall: c.fall.id, jahr: c.jahr, ids, status, bereich: status === 'ja' ? bereich : null, to_fall: toFall || null }) });
+    }
+  } catch (e) { $('stx-dlg-msg').textContent = e.message; return; }
+  await stxLoadProposals();
+}
+
+async function stxAskAI() {
+  const c = Stx.current;
+  const btn = $('stx-ai');
+  btn.disabled = true;
+  $('stx-dlg-msg').textContent = t('stx.ai.busy');
+  try {
+    const r = await api('steuer/ki', { method: 'POST', body: JSON.stringify({ fall: c.fall.id, jahr: c.jahr }) });
+    $('stx-dlg-msg').textContent = t('stx.ai.done', { n: r.geprueft, neu: r.neu }) + (r.offen ? t('stx.ai.more', { offen: r.offen }) : '');
+    await stxLoadProposals();
+  } catch (e) { $('stx-dlg-msg').textContent = e.message; }
+  btn.disabled = false;
+}
+
+// ---- Settings → Steuer
+
+async function loadSteuerSettings() {
+  try { Stx.data = await api('steuer'); } catch (e) { $('stx-msg').textContent = e.message; return; }
+  Stx.form = Stx.data.faelle.map(f => ({ id: f.id, name: f.name, areas: [...f.areas], area: f.area }));
+  $('stx-ki').checked = !!Stx.data.ki;
+  $('stx-msg').textContent = '';
+  renderSteuerForm();
+  renderSteuerClosed();
+}
+
+function renderSteuerForm() {
+  const areas = State.areas.map(a => a.name).filter(Boolean);
+  const box = $('stx-faelle');
+  box.innerHTML = '';
+  Stx.form.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.className = 'stx-fall';
+    div.dataset.i = i;
+    div.innerHTML =
+      `<label class="fd-form-label">${esc(t('stx.name'))}</label>` +
+      `<input class="fd-input stx-fname" maxlength="25" value="${esc(f.name)}" placeholder="${esc(t('stx.name.ph'))}">` +
+      `<label class="fd-form-label">${esc(t('stx.areas'))}</label>` +
+      `<div class="stx-areas">${areas.map(a => `<label><input type="checkbox" value="${esc(a)}"${f.areas.includes(a) ? ' checked' : ''}> ${esc(areaLabel(a))}</label>`).join('')}</div>` +
+      `<label class="fd-form-label">${esc(t('stx.owner'))}</label>` +
+      `<select class="fd-input set-select stx-owner">${f.areas.map(a => `<option value="${esc(a)}"${a === f.area ? ' selected' : ''}>${esc(areaLabel(a))}</option>`).join('')}</select>` +
+      `<button type="button" class="fd-button fd-button--transparent stx-remove">${esc(t('stx.remove'))}</button>` +
+      (f.id ? stxYearRow(f.id) : '');
+    div.querySelectorAll('.stx-areas input').forEach(cb => cb.addEventListener('change', () => { stxReadForm(); renderSteuerForm(); }));
+    div.querySelector('.stx-addyear')?.addEventListener('click', () => stxAddYear(f.id, div.querySelector('.stx-year').value));
+    div.querySelector('.stx-remove').addEventListener('click', () => { stxReadForm(); Stx.form.splice(i, 1); renderSteuerForm(); });
+    box.appendChild(div);
+  });
+}
+
+// A saved case can open another year: next year's first receipt, or an earlier return.
+function stxYearRow(fid) {
+  const now = new Date().getFullYear();
+  const open = ((Stx.data.faelle.find(x => x.id === fid) || {}).jahre || [])
+    .filter(y => y.status === 'offen').map(y => y.jahr).sort();
+  return `<label class="fd-form-label">${esc(t('stx.addyear'))}</label>` +
+    `<div class="stx-addyear-row"><input class="fd-input stx-year" type="number" min="${now - 10}" max="${now + 1}" value="${now + 1}">` +
+    `<button type="button" class="fd-button fd-button--transparent stx-addyear">${esc(t('stx.addyear.btn'))}</button>` +
+    (open.length ? `<span class="set-hint">${esc(t('stx.addyear.open', { years: open.join(', ') }))}</span>` : '') + `</div>`;
+}
+
+async function stxAddYear(fid, value) {
+  try {
+    const r = await api('steuer/jahr', { method: 'POST', body: JSON.stringify({ fall: fid, jahr: +value }) });
+    toast(esc(t('stx.addyear.ok', { name: r.mappe })), null, 3000);
+    stxReadForm();
+    const form = Stx.form;
+    await loadSteuerSettings();
+    Stx.form = form;          // keep what was typed but not saved yet
+    renderSteuerForm();
+    loadMappen();
+  } catch (e) { setMsg($('stx-msg'), e.message, false); }
+}
+
+function stxReadForm() {
+  document.querySelectorAll('#stx-faelle .stx-fall').forEach(div => {
+    const f = Stx.form[+div.dataset.i];
+    f.name = div.querySelector('.stx-fname').value.trim();
+    f.areas = [...div.querySelectorAll('.stx-areas input:checked')].map(cb => cb.value);
+    const owner = div.querySelector('.stx-owner').value;
+    f.area = f.areas.includes(owner) ? owner : f.areas[0];
+  });
+}
+
+async function saveSteuerSettings() {
+  stxReadForm();
+  try {
+    Stx.data = await api('steuer', { method: 'PUT', body: JSON.stringify({ faelle: Stx.form, ki: $('stx-ki').checked }) });
+    setMsg($('stx-msg'), t('stx.saved'), true);
+    await loadSteuerSettings();
+    loadMappen();
+  } catch (e) { setMsg($('stx-msg'), e.message, false); }
+}
+
+function renderSteuerClosed() {
+  const box = $('stx-closed');
+  const rows = [];
+  for (const f of Stx.data.faelle) for (const y of f.jahre) if (y.status !== 'offen') rows.push({ f, y });
+  box.innerHTML = rows.length ? '' : `<p class="set-hint">${esc(t('stx.closed.none'))}</p>`;
+  for (const { f, y } of rows) {
+    const row = document.createElement('div');
+    row.className = 'stx-row';
+    row.innerHTML = `<span class="stx-main">${esc(t('stx.closed.line', { year: y.jahr, name: f.name, n: y.count, date: formatDate(y.closed) }))}</span>` +
+      (f.writable ? `<button type="button" class="fd-button fd-button--transparent">${esc(t('stx.reopen'))}</button>` : '');
+    row.querySelector('button')?.addEventListener('click', async () => {
+      try {
+        await api('steuer/zurueckholen', { method: 'POST', body: JSON.stringify({ fall: f.id, jahr: y.jahr }) });
+        toast(esc(t('stx.reopened')), null, 3000);
+        await loadSteuerSettings();
+        loadMappen();
+      } catch (e) { toast(esc(e.message)); }
+    });
+    box.appendChild(row);
+  }
+}
+
+// ------------------------------------------------------- Aufstellung
+
+const Auf = { name: '', table: null, filter: '' };
+
+function aufMoney(value) {
+  return Number(value).toLocaleString(LANG, { style: 'currency', currency: 'EUR' });
+}
+
+async function openAufstellung() {
+  Auf.name = State.mappe;
+  Auf.filter = '';
+  $('auf-dlg-title').textContent = t('auf.title', { name: Auf.name });
+  $('auf-csv').href = 'api/mappen/aufstellung?format=csv&name=' + encodeURIComponent(Auf.name);
+  $('auf-msg').textContent = '';
+  $('auf-table').innerHTML = '';
+  if (!$('auf-dlg').open) $('auf-dlg').showModal();
+  await aufLoad();
+}
+
+async function aufLoad() {
+  try {
+    Auf.table = await api('mappen/aufstellung?name=' + encodeURIComponent(Auf.name));
+  } catch (e) {
+    setMsg($('auf-msg'), e.message, false);
+    return;
+  }
+  const tags = [...new Set(Auf.table.zeilen.flatMap(r => r.tags))].sort((a, b) => a.localeCompare(b, LANG));
+  const opts = [['', t('auf.all')], ...tags.flatMap(tag => [['+' + tag, t('auf.with', { tag })], ['-' + tag, t('auf.without', { tag })]])];
+  if (!opts.some(([v]) => v === Auf.filter)) Auf.filter = '';
+  $('auf-filter').innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}"${v === Auf.filter ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  $('auf-filter').hidden = !tags.length;
+  aufRender();
+}
+
+function aufRender() {
+  const tb = Auf.table;
+  const f = Auf.filter;
+  const rows = tb.zeilen.filter(r => !f || (f[0] === '+') === r.tags.includes(f.slice(1)));
+  const cols = tb.spalten;
+  const missing = tb.zeilen.filter(r => !Object.keys(r.werte).length).length;
+  const ki = $('auf-ki');
+  ki.hidden = !(missing && State.status && State.status.ai && tb.writable !== false);
+  ki.textContent = t('auf.ki', { n: missing });
+  $('auf-empty').hidden = !!tb.zeilen.length && !!cols.length;
+  $('auf-empty').textContent = tb.zeilen.length ? t('auf.nocols') : t('auf.empty');
+  $('auf-csv').hidden = !tb.zeilen.length;
+  if (!tb.zeilen.length) { $('auf-table').innerHTML = ''; return; }
+  const cell = (c, r) => {
+    const value = r.werte[c.name];
+    if (!value) return `<td${c.typ === 'betrag' ? ' class="auf-num"' : ''}></td>`;
+    const cls = [c.typ === 'betrag' ? 'auf-num' : c.typ === 'datum' ? 'auf-date' : '', r.ki.includes(c.name) ? 'auf-ki' : ''].filter(Boolean).join(' ');
+    return `<td${cls ? ` class="${cls}"` : ''}${r.ki.includes(c.name) ? ` title="${esc(t('auf.ki.tip'))}"` : ''}>${esc(fldText(c, value))}</td>`;
+  };
+  const head = `<thead><tr><th>${esc(t('auf.date'))}</th><th>${esc(t('auf.doc'))}</th>` +
+    cols.map(c => `<th${c.typ === 'betrag' ? ' class="auf-num"' : ''}>${esc(c.label)}</th>`).join('') + '</tr></thead>';
+  const body = '<tbody>' + rows.map(r => `<tr data-id="${esc(r.id)}"><td class="auf-date">${esc(formatDate(r.date))}</td>` +
+    `<td>${esc(r.title)}${Object.keys(r.werte).length ? '' : ` <span class="auf-none">(${esc(t('auf.nofields'))})</span>`}</td>` +
+    cols.map(c => cell(c, r)).join('') + '</tr>').join('') + '</tbody>';
+  let foot = '';
+  const money = cols.filter(c => c.typ === 'betrag');
+  if (money.length) {
+    const sums = money.map(c => {
+      const vals = rows.map(r => r.werte[c.name]).filter(Boolean);
+      // cents as whole numbers, so 25 invoices add up exactly
+      const cents = vals.reduce((s, v) => s + Math.round(Number(v) * 100), 0);
+      return { c, text: aufMoney(cents / 100), n: vals.length };
+    });
+    const n = Math.min(...sums.map(s => s.n));
+    const label = n < rows.length ? t('auf.sum.n', { n, m: rows.length }) : t('auf.sum');
+    foot = `<tfoot><tr><td></td><td>${esc(label)}</td>` + cols.map(c => {
+      const s = sums.find(x => x.c === c);
+      return s ? `<td class="auf-num">${esc(s.text)}</td>` : '<td></td>';
+    }).join('') + '</tr></tfoot>';
+  }
+  $('auf-table').innerHTML = head + body + foot;
+}
+
+async function aufFillAI() {
+  const todo = Auf.table.zeilen.filter(r => !Object.keys(r.werte).length);
+  if (!todo.length || !confirm(t('auf.ki.ask', { n: todo.length }))) return;
+  const btn = $('auf-ki');
+  btn.disabled = true;
+  let done = 0, failed = 0, last = '';
+  for (const [i, r] of todo.entries()) {
+    if (!$('auf-dlg').open) break;
+    $('auf-msg').textContent = t('auf.ki.busy', { i: i + 1, n: todo.length });
+    try {
+      const res = await api(`documents/${r.id}/felder/ki`, { method: 'POST' });
+      if (res.found) done++;
+    } catch (e) { failed++; last = e.message; }
+  }
+  btn.disabled = false;
+  await aufLoad();
+  setMsg($('auf-msg'), t('auf.ki.done', { n: done }) + (failed ? ' ' + t('auf.ki.fail', { n: failed, err: last }) : ''), !failed);
+}
+
+function initAufstellung() {
+  $('mappe-auf').addEventListener('click', openAufstellung);
+  $('auf-close').addEventListener('click', () => $('auf-dlg').close());
+  $('auf-filter').addEventListener('change', () => { Auf.filter = $('auf-filter').value; aufRender(); });
+  $('auf-ki').addEventListener('click', aufFillAI);
+  $('auf-table').addEventListener('click', async ev => {
+    const tr = ev.target.closest('tbody tr[data-id]');
+    if (!tr) return;
+    $('auf-dlg').close();
+    try { openPreview(await api('documents/' + tr.dataset.id)); } catch (e) { toast(esc(e.message)); }
   });
 }

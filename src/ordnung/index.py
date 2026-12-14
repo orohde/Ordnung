@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import multiprocessing
 import os
 import re
 import sqlite3
@@ -304,7 +305,7 @@ class Index:
         done = 0
         try:
             # separate processes: pdfium is not thread-safe
-            with ProcessPoolExecutor(max_workers=max(1, workers), initializer=_lower_priority) as pool:
+            with text_pool(workers) as pool:
                 while not (stop and stop.is_set()):
                     rows = self.pending_texts(max(batch, workers * 2))
                     if not rows:
@@ -404,6 +405,15 @@ class Index:
         except OSError:
             pass
         return [{"name": name, "count": counts[name]} for name in sorted(counts)]
+
+    def folder_pairs(self, areas: list[str]) -> list[tuple[str, str]]:
+        """Every (area, folder) that holds documents, in the given areas."""
+        if not areas:
+            return []
+        marks = ",".join("?" * len(areas))
+        with self.connect() as con:
+            return [(r[0], r[1]) for r in con.execute(
+                f"SELECT DISTINCT area, folder FROM files WHERE area IN ({marks})", areas)]
 
     def tree(self, areas: list[str], template: set[str] | None = None) -> dict:
         """One merged folder tree across all given areas, plus empty template folders."""
@@ -586,6 +596,27 @@ class Index:
         with self.connect() as con:
             row = con.execute("SELECT body FROM texts WHERE sha256=?", (sha,)).fetchone()
         return row["body"] if row else ""
+
+
+def text_pool(workers: int = 1) -> ProcessPoolExecutor:
+    """Worker processes for text extraction, started fresh ("spawn") instead of forked.
+
+    The server runs many threads (web, live updates, mail, background work). A forked child
+    inherits a lock another thread happened to hold and then waits for it forever – on
+    13.12.2026 that stopped the inbox: no text, no AI, no further scans.
+    """
+    return ProcessPoolExecutor(max_workers=max(1, workers), initializer=_lower_priority,
+                               mp_context=multiprocessing.get_context("spawn"))
+
+
+def stop_pool(pool: ProcessPoolExecutor) -> None:
+    """End a pool whose worker hangs: kill the processes instead of waiting for them."""
+    for proc in list((getattr(pool, "_processes", None) or {}).values()):
+        try:
+            proc.kill()
+        except Exception:  # noqa: BLE001 - already gone
+            pass
+    pool.shutdown(wait=False, cancel_futures=True)
 
 
 def _lower_priority() -> None:

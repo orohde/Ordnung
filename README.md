@@ -25,6 +25,7 @@ Most document managers are built around tags and filters. That is powerful – a
 - **Collections.** Gather documents from many folders – *Tax return 2026* – without moving them. Download a collection as ZIP or as one merged PDF for your tax advisor.
 - **Folders in the tree.** The folder structure is shared by all areas. Administrators create folders and subfolders via “+” or a right click (a long press on iPad and iPhone), rename or move them – everything inside moves along in every area, and the rules follow. Empty folders can be deleted.
 - **Tags, trash, drag and drop.** Drag documents onto folders to move them, onto collections to link them. Deleted documents stay in the trash for 30 days (configurable).
+- **Fields.** A document can carry values beside its tags – as a contract (provider, contract number, amount, notice period, end), a purchase receipt (seller, item, price, warranty) or an invoice, plus fields of your own. German input such as “12,99 €” or “31.12.2026” is understood, the search finds `vertragsnummer:123` or `anbieter:telekom`, and the AI can propose the values (marked until you confirm them).
 - **Old files.** Papers you no longer need but want to keep: one by one, a whole folder or “everything older than X years” go to `<area>/Altablage/`. The tree keeps them apart, the search finds them only on request, taking them back restores the old folder.
 - **REST API** for everything the UI does: named keys (read or read and write) under *Settings → Connections*, guide in [docs/api.en.md](docs/api.en.md), every endpoint to try out at `/api/docs`.
 - **For AI assistants (MCP):** at `/api/mcp` an assistant such as Claude can search, read documents and – with the write right – set tags, rename, move and file the inbox. Switch it on under *Settings → Connections*; off in a fresh installation.
@@ -115,7 +116,7 @@ archiv/
   haus/Insurance/Nordlicht/Buildings/2026-01-12_Buildings insurance policy_a41b07.pdf
 ```
 
-File names follow `date_title_id`; the id is the start of the file's SHA-256, so duplicates are recognised. SQLite is only an index and can be rebuilt from the folders at any time. Tags, collections, rules and accounts live as small JSON files in the data folder.
+File names follow `date_title_id`; the id is the start of the file's SHA-256, so duplicates are recognised. SQLite is only an index and can be rebuilt from the folders at any time. Tags, fields, collections, rules and accounts live as small JSON files in the data folder.
 
 ## Development
 

@@ -53,6 +53,10 @@ def clean_path(path: str) -> str:
     return "/".join(parts)
 
 
+def _is_alt(path: str) -> bool:
+    return path == ALT or path.startswith(ALT + "/")
+
+
 def with_parents(paths) -> set[str]:
     result = set()
     for path in paths:
@@ -73,10 +77,13 @@ class FolderTemplate:
     def load(self) -> set[str]:
         if not self.path.exists():
             return set()
-        return set(json.loads(self.path.read_text(encoding="utf-8")).get("folders", []))
+        # the Altablage is no part of the plan: a folder moved there (rename "Kinder" → "Altablage/Kinder")
+        # leaves the template, otherwise it would stand as an empty folder at the top of the tree
+        return {f for f in json.loads(self.path.read_text(encoding="utf-8")).get("folders", []) if not _is_alt(f)}
 
     def _save(self, folders: set[str]) -> None:
         # only leaves are stored; parents follow from them
+        folders = {f for f in folders if not _is_alt(f)}
         leaves = sorted(f for f in folders if not any(o.startswith(f + "/") for o in folders))
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps({"version": 1, "folders": leaves}, indent=2, ensure_ascii=False),

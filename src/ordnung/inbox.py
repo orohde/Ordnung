@@ -34,18 +34,22 @@ import time
 import uuid
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
 
+from .felder import AI_FIELDS_FORMAT, AI_FIELDS_HINT
+from .felder import parse_ai as parse_felder
 from .folders import FolderError, clean_path
-from .index import MIN_ID_LEN, SKIP_FILES, SKIP_NAMES, Index, fold, nfc, parse_name, sha256_file
+from .index import MIN_ID_LEN, SKIP_FILES, SKIP_NAMES, Index, fold, nfc, parse_name, sha256_file, stop_pool, text_pool
 from .storage import Inbox, StorageService, path_status
 
 log = logging.getLogger("ordnung.inbox")
 
 DONE_DIR = "_importiert"
+TEXT_TIMEOUT = 600   # seconds for one document; a hanging reader must not stop the inbox
 EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "tif", "tiff", "txt", "docx"}
 SETTLE_SECONDS = 10           # a scanner may still be writing younger files
 MAX_STAMPED_BYTES = 80 * 1024 * 1024   # a stamped PDF from the browser
@@ -169,6 +173,7 @@ class InboxService:
         self.folders = folders
         self.importplan = importplan
         self.reference: Index | None = None
+        self.felder = None                # FelderStore: the AI's field values go along when filing
         # filed since the archive index was last scanned: sha256 -> archive path
         # (the index only learns about new archive files with its next scan)
         self._recent: dict[str, str] = {}
@@ -292,9 +297,16 @@ class InboxService:
                     result = self._known_text(row["sha256"])
                     if result is None:
                         if pool is None:
-                            pool = ProcessPoolExecutor(max_workers=1)   # pdfium is not thread-safe
+                            pool = text_pool(1)   # own process: pdfium is not thread-safe
                         try:
-                            result = pool.submit(extractor, paths[row["inbox"]] / row["rel"], row["ext"]).result()
+                            result = pool.submit(extractor, paths[row["inbox"]] / row["rel"],
+                                                 row["ext"]).result(timeout=TEXT_TIMEOUT)
+                        except FutureTimeout:
+                            log.warning("inbox: reading %s took over %s s, given up", row["rel"], TEXT_TIMEOUT)
+                            stop_pool(pool)
+                            pool = None
+                            result = SimpleNamespace(text="", pages=0, ocr_pages=0, method="error",
+                                                     error=f"Texterkennung nach {TEXT_TIMEOUT // 60} Minuten abgebrochen")
                         except Exception as exc:  # noqa: BLE001
                             result = SimpleNamespace(text="", pages=0, ocr_pages=0, method="error", error=str(exc)[:300])
                     with self.connect() as con:
@@ -319,6 +331,7 @@ class InboxService:
                 return "0"
         meta = self.index.meta()
         return "|".join([mtime(self.rules.path), mtime(self.importplan.path), mtime(self.folders.path),
+                         mtime(self.storage.path), "v2",
                          str(meta["total"]), str(meta["last_scan"])])
 
     def _context(self) -> dict:
@@ -330,7 +343,26 @@ class InboxService:
             "plan": plan,
             "plan_folders": self.importplan.folder_mapping() if plan else {},
             "areas": self.area_names(),
+            "area_words": self._area_words(),
         }
+
+    def _area_words(self) -> dict[str, set[str]]:
+        """How a document may name an area: the words of its name and of its label, as written
+        with a capital and in capitals ("Erika", "ERIKA")."""
+        labels = self.storage.load().area_labels
+        result = {}
+        for name in self.area_names():
+            words = re.findall(r"[^\W\d_]{3,}", f"{name} {labels.get(name, '')}")
+            result[name] = {w.capitalize() for w in words} | {w.upper() for w in words}
+        return result
+
+    @staticmethod
+    def _named_area(text: str, ctx: dict) -> str:
+        """The area a document names – if it names exactly one. Names are matched as written
+        (capitalised), so "gemeinsam" in a sentence does not count for an area "Gemeinsam"."""
+        words = set(re.findall(r"[^\W\d_]{3,}", text[:8000]))
+        named = [area for area, keys in ctx["area_words"].items() if keys & words]
+        return named[0] if len(named) == 1 else ""
 
     def area_names(self) -> set[str]:
         names = {a["name"] for a in self.index.areas() if a["name"]}
@@ -393,7 +425,11 @@ class InboxService:
         doc_date = (ai or {}).get("date") or parsed.doc_date or guess_date(text)
         if doc_date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(doc_date)):
             doc_date = None
-        area = (inbox.area if inbox and inbox.area else "") or (hint[0] if hint else "") or (ai or {}).get("area", "")
+        # where it came from (the inbox, its subfolder: who scanned, mailed or uploaded it) …
+        origin = (inbox.area if inbox and inbox.area else "") or (hint[0] if hint else "")
+        # … and whose it is: what the AI read, else the one area the text names, else where it came from
+        said = (ai or {}).get("area", "")
+        area = (said if said in ctx["areas"] else "") or self._named_area(text, ctx) or origin
         duplicate = None
         with self.index.connect() as con:
             dup = con.execute("SELECT path, area, folder, sha256 FROM files WHERE sha256=? LIMIT 1", (row["sha256"],)).fetchone()
@@ -405,6 +441,7 @@ class InboxService:
             duplicate = {"path": path, "area": parts[0], "folder": "/".join(parts[1:-1]), "sha256": row["sha256"]}
         return {
             "area": area if area in ctx["areas"] else "",
+            "from_area": origin if origin in ctx["areas"] else "",
             "folder": best["folder"] if best else "",
             "source": best["source"] if best else "",
             "title": title,
@@ -414,6 +451,7 @@ class InboxService:
             "candidates": candidates[:6],
             "conflict": conflict,
             "duplicate": duplicate,
+            "felder": (ai or {}).get("felder") or None,
         }
 
     def refresh(self, force: bool = False) -> int:
@@ -450,10 +488,20 @@ class InboxService:
         first = row["rel"].split("/")[0] if "/" in row["rel"] else ""
         return first if first in names else ""
 
+    @classmethod
+    def _areas(cls, row: sqlite3.Row, inbox: Inbox | None, names: set[str]) -> set[str]:
+        """Who may see an item: the area it is suggested for, and the one it came from – a letter
+        somebody uploaded stays in their inbox even if it reads like someone else's."""
+        found = {cls._area(row, inbox, names)}
+        if row["status"] != "filed" and row["sugg"]:
+            found.add(json.loads(row["sugg"]).get("from_area") or "")
+        return found - {""}
+
     def _public(self, row: sqlite3.Row, inboxes: dict[str, Inbox], names: set[str] | None = None) -> dict:
         inbox = inboxes.get(row["inbox"])
         return {
             "area": self._area(row, inbox, names if names is not None else self.area_names()),
+            "areas": sorted(self._areas(row, inbox, names if names is not None else self.area_names())),
             "key": row["key"], "inbox": row["inbox"], "inbox_name": inbox.name if inbox else "",
             "rel": row["rel"], "name": row["name"], "ext": row["ext"], "size": row["size"],
             "status": row["status"], "added": row["added"], "filed_path": row["filed_path"],
@@ -472,7 +520,7 @@ class InboxService:
         with self.connect() as con:
             rows = con.execute("SELECT * FROM items WHERE status=? ORDER BY inbox, rel", (status,)).fetchall()
         found = [self._public(r, inboxes, names) for r in rows]
-        return found if areas is None else [i for i in found if i["area"] in areas]
+        return found if areas is None else [i for i in found if areas & set(i["areas"])]
 
     def counts(self, areas: set[str] | None = None) -> dict:
         if areas is not None:
@@ -480,7 +528,7 @@ class InboxService:
             names = self.area_names()
             with self.connect() as con:
                 rows = con.execute("SELECT * FROM items").fetchall()
-            mine = [r for r in rows if self._area(r, inboxes.get(r["inbox"]), names) in areas]
+            mine = [r for r in rows if self._areas(r, inboxes.get(r["inbox"]), names) & areas]
             seen = Counter(r["status"] for r in mine)
             return {"new": seen["new"], "filed": seen["filed"], "dismissed": seen["dismissed"],
                     "reading": sum(1 for r in mine if r["status"] == "new" and r["body"] is None)}
@@ -543,7 +591,10 @@ class InboxService:
         for f in folders:
             card = book.folders.get(f)
             lines.append(f"- {f}" + (f": {card.description}" if card and card.description else ""))
-        prompt = (f"File name: {row['name']}\n\nFolders of the archive:\n" + "\n".join(lines[:600]) +
+        labels = self.storage.load().area_labels
+        whose = "\n".join(f"- {a}" + (f": {labels[a]}" if labels.get(a) else "") for a in sorted(ctx["areas"]))
+        prompt = (f"File name: {row['name']}\n\nAreas of the archive:\n{whose}\n\n"
+                  "Folders of the archive:\n" + "\n".join(lines[:600]) +
                   f"\n\n--- Document text (start) ---\n{row['body'][:AI_TEXT_CHARS]}")
         task = (instructions or "").strip() or pick_prompt(config, prompt_name)["text"]
         completion = ai.complete(task[:MAX_INSTRUCTIONS] + "\n\n" + AI_FORMAT, prompt, max_tokens=1500, effort="low")
@@ -555,6 +606,8 @@ class InboxService:
             "title": clean_title(str(answer.get("title") or "")),
             "date": str(answer.get("date") or "") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(answer.get("date") or "")) else "",
             "reason": str(answer.get("reason") or "")[:300],
+            "area": said if (said := str(answer.get("area") or "").strip()) in ctx["areas"] else "",
+            "felder": parse_felder(answer.get("felder")),
             "model": completion.model, "cost": round(completion.cost, 5),
         }
         with self.connect() as con:
@@ -689,6 +742,12 @@ class InboxService:
                 else:
                     con.execute("UPDATE items SET status='filed', filed_path=? WHERE key=?", (rel_dest, key))
         sugg = json.loads(row["sugg"]) if row["sugg"] else {}
+        felder = (json.loads(row["ai"]) if row["ai"] else {}).get("felder")
+        if felder and self.felder is not None:
+            try:
+                self.felder.suggest(sha, felder)       # marked "ki" until somebody confirms them
+            except Exception:  # noqa: BLE001 - never let the fields break filing
+                log.exception("fields of %s not stored", key)
         return {"path": rel_dest, "moved": moved, "sha256": sha, "stamped": sha != row["sha256"],
                 "learn": folder != (sugg.get("folder") or "") or "rule" not in (sugg.get("source") or "")}
 
@@ -885,4 +944,8 @@ Und das Dokumentdatum: der Tag, an dem das Schreiben verfasst oder ausgestellt w
 
 # fixed, always appended – keeps the answer machine-readable whatever the user wrote above
 AI_FORMAT = """Answer with JSON only, no prose:
-{"folder": "Path/From/The/List", "title": "...", "date": "YYYY-MM-DD or empty", "reason": "short German explanation"}"""
+{"folder": "Path/From/The/List", "title": "...", "date": "YYYY-MM-DD or empty", "reason": "short German explanation",
+ "area": "name from the list of areas, or empty", """ + AI_FIELDS_FORMAT + """}
+"area" is whose document it is: the area of the person or household it is addressed to or is about (patient, insured
+person, account holder, tenant …), not of whoever merely sent or scanned it. Leave it empty if the text does not tell.
+""" + AI_FIELDS_HINT

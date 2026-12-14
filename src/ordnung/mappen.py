@@ -24,16 +24,19 @@ def _files(root: Path, docs: list[dict]):
         yield d, path
 
 
-def bundle_zip(root: Path, docs: list[dict]) -> bytes:
+def bundle_zip(root: Path, docs: list[dict], folder_of=None) -> bytes:
+    """``folder_of(doc)`` optionally names a folder inside the ZIP for each document."""
     buf = io.BytesIO()
     used: set[str] = set()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for _d, path in _files(root, docs):
-            name = path.name
+        for d, path in _files(root, docs):
+            sub = (folder_of(d) if folder_of else "").strip("/")
+            base = f"{sub}/" if sub else ""
+            name = base + path.name
             n = 1
             while name.casefold() in used:
                 n += 1
-                name = f"{path.stem} ({n}){path.suffix}"
+                name = f"{base}{path.stem} ({n}){path.suffix}"
             used.add(name.casefold())
             zf.write(path, name)
     return buf.getvalue()

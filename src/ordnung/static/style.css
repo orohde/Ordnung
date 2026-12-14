@@ -524,7 +524,8 @@ table.card { padding: 0; border-collapse: separate; overflow: hidden; width: 100
 .ib-warn { padding: 0.6rem 0.8rem; border-radius: 0.5rem; margin: 0 0 1rem;
   background: var(--sapWarningBackground, #fff8d6); color: var(--sapCriticalTextColor, #b44f00); }
 .ib-detail { display: flex; gap: 1rem; align-items: flex-start; }
-.ib-form { flex: 0 0 26rem; max-width: 100%; }
+.ib-form { flex: 0 0 var(--ib-form-w, 26rem); max-width: 100%; }
+#split-ib-form { align-self: stretch; margin: 0 -0.5rem; }
 .ib-grid { grid-template-columns: 6rem 1fr; }
 .ib-preview { flex: 1; min-width: 0; height: calc(100vh - 9rem); border-radius: 0.5rem; overflow: hidden;
   border: 1px solid var(--sapList_BorderColor, #e5e5e5); background: var(--sapBackgroundColor, #f5f6f7); }
@@ -553,6 +554,7 @@ table.card { padding: 0; border-collapse: separate; overflow: hidden; width: 100
   .ib-detail { flex-direction: column; }
   .ib-form { flex: none; width: 100%; }
   .ib-preview { width: 100%; height: 70vh; }
+  #split-ib-form { display: none; }
 }
 
 /* the settings gear is a text glyph and looks tiny at the shellbar's font size */
@@ -1071,3 +1073,69 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .fd-shellbar .ib-badge { margin-left: 0.15rem; }
 }
 .print-frame { position: fixed; width: 0; height: 0; border: 0; visibility: hidden; }
+
+/* ---- Steuer */
+.stx-badge { margin-left: 0.25rem; min-width: 1.1rem; padding: 0 0.3rem; border-radius: 0.6rem; font-size: 0.7rem; font-weight: 700;
+  text-align: center; background: var(--sapButton_Emphasized_Background, #0a6ed1); color: #fff; }
+.stx-dlg { width: min(56rem, 96vw); }
+.stx-list { display: flex; flex-direction: column; gap: 0.25rem; max-height: 55vh; overflow-y: auto; }
+.stx-group { margin: 0.6rem 0 0.1rem; font-size: 0.85rem; color: var(--sapContent_LabelColor, #556b82); }
+.stx-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; border-bottom: 1px solid var(--sapList_BorderColor, #eee); }
+.stx-date { flex: 0 0 5.5rem; font-variant-numeric: tabular-nums; }
+.stx-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.stx-sub { font-size: 0.75rem; color: var(--sapContent_LabelColor, #556b82); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stx-bereich, .stx-to { font: inherit; font-size: 0.75rem; max-width: 12rem; }
+.tag-row .stx-bereich { margin-right: 0.25rem; }
+.stx-tools { align-items: center; gap: 0.5rem; }
+.stx-fall { display: grid; grid-template-columns: 9rem 1fr; gap: 0.4rem 0.75rem; align-items: center; padding: 0.75rem 0;
+  border-bottom: 1px solid var(--sapList_BorderColor, #eee); }
+.stx-fall .stx-remove { grid-column: 2; justify-self: start; }
+.stx-areas { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.stx-addyear-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.stx-addyear-row .stx-year { width: 6.5rem; }
+@media (max-width: 640px) {
+  .stx-row { flex-wrap: wrap; }
+  .stx-fall { grid-template-columns: 1fr; }
+  .stx-fall .stx-remove { grid-column: 1; }
+}
+
+/* Felder: values of a document (Vertrag, Kaufbeleg, Rechnung), below the tags in the preview */
+.pv-felder { border-bottom: 1px solid var(--sapGroup_TitleBorderColor, rgba(127,127,127,0.25)); padding: 0.3rem 0.75rem; }
+.pv-felder > summary { cursor: pointer; font-size: var(--sapFontSmallSize, 0.8125rem); color: var(--sapContent_LabelColor, #556b82); user-select: none; }
+.pv-felder__sum { margin-left: 0.3rem; color: var(--sapTextColor, inherit); }
+.pv-felder__body { padding: 0.4rem 0 0.3rem; max-height: 45vh; overflow: auto; }
+.fld-grid { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; align-items: center; }
+.fld-grid .fd-form-label { margin: 0; }
+.fld-grid .fd-input { width: 100%; min-width: 0; }
+.fld-row--ki .fd-input { border-color: var(--sapInformativeColor, #0a6ed1); background: var(--sapInformationBackground, rgba(10,110,209,0.06)); }
+.fld-ki { display: inline-flex; align-items: center; gap: 0.2rem; font-size: var(--sapFontSmallSize, 0.75rem); color: var(--sapInformativeColor, #0a6ed1); white-space: nowrap; }
+.fld-ki .fd-button { min-width: 0; padding: 0 0.4rem; height: 1.6rem; }
+.fld-top { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.45rem; }
+.fld-top select { width: auto; min-width: 10rem; }
+.fld-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.5rem; }
+.fld-add { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.4rem; }
+.fld-add .fd-input { width: auto; flex: 1 1 9rem; }
+.fld-add select { flex: 0 0 auto; width: auto; }
+.fld-del { min-width: 0; padding: 0 0.4rem; }
+.ib-felder { font-size: var(--sapFontSmallSize, 0.8125rem); line-height: 1.5; }
+.ib-felder .fld-ki { margin-left: 0.3rem; }
+.pv-felder__body { container-type: inline-size; }
+@container (max-width: 420px) {
+  .fld-grid { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.15rem; }
+  .fld-grid .fd-form-label { grid-column: 1 / -1; margin-top: 0.3rem; }
+}
+
+/* Aufstellung: a Mappe as a table */
+.auf-dlg { width: min(72rem, 96vw); }
+.auf-filter { width: auto; max-width: 16rem; }
+.auf-wrap { max-height: 62vh; overflow: auto; }
+.auf-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.auf-table th, .auf-table td { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--sapList_BorderColor, #e5e5e5); text-align: left; vertical-align: top; }
+.auf-table thead th { position: sticky; top: 0; background: var(--sapGroup_ContentBackground, #fff); font-weight: 600; }
+.auf-table tfoot td { position: sticky; bottom: 0; background: var(--sapGroup_ContentBackground, #fff); font-weight: 700; border-top: 2px solid var(--sapList_BorderColor, #ccc); }
+.auf-table .auf-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.auf-table .auf-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.auf-table tbody tr { cursor: pointer; }
+.auf-table tbody tr:hover { background: var(--sapList_Hover_Background, #eaecee); }
+.auf-table .auf-ki { color: var(--sapCriticalTextColor, #b45f04); }
+.auf-table .auf-none { color: var(--sapContent_LabelColor, #556b82); font-style: italic; }

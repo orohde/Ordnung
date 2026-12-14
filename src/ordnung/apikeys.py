@@ -1,7 +1,10 @@
 """Several named API keys instead of one.
 
 Each key has a name ("Claude", "Mail-Sortierer"), a right (``write``: everything an
-administrator may do; ``read``: read every area, change nothing) and remembers when it was
+administrator may do; ``read``: read every area, change nothing; ``app``: another app such as
+Wissen! that shows Aufstellungen, deadlines and contracts for the person looking at it and lets
+them fill in a contract's fields – only those routes, only with that person's rights, see
+_app_allowed in auth.py) and remembers when it was
 made and last used. Only a hash is stored; the key itself is shown exactly once, when it is
 made. Stored as ``apikeys.json`` in the data folder.
 """
@@ -20,7 +23,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 PREFIX = "ord_"
-RIGHTS = ("read", "write")
+RIGHTS = ("read", "write", "app")
 TOUCH_SECONDS = 60        # "last used" is written at most once a minute per key
 
 
@@ -84,7 +87,7 @@ class ApiKeyStore:
     def create(self, name: str, right: str = "write", token: str | None = None) -> tuple[ApiKey, str]:
         """A new key; returns it together with the token, which is never shown again."""
         if right not in RIGHTS:
-            raise KeyError_("right must be read or write")
+            raise KeyError_("right must be read, write or app")
         name = _clean_name(name)
         token = token or PREFIX + secrets.token_urlsafe(32)
         with self._lock:
@@ -110,7 +113,7 @@ class ApiKeyStore:
                 key.name = name
             if right is not None:
                 if right not in RIGHTS:
-                    raise KeyError_("right must be read or write")
+                    raise KeyError_("right must be read, write or app")
                 key.right = right
             self._save(keys)
             return key

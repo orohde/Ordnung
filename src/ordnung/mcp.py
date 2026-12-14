@@ -34,7 +34,8 @@ INSTRUCTIONS = (
     "e.g. \"Versicherungen/HUK/KFZ\". Title and date are part of the file name; a document keeps "
     "its short id when it is renamed or moved, so use the id for every later call. Search first, "
     "then read a document's recognised text before you judge or change it. Tags label documents; "
-    "a Mappe is a tag that gathers documents for a purpose (\"Steuererklärung 2026\"). New post "
+    "a Mappe is a tag that gathers documents for a purpose (\"Steuererklärung 2026\"). Fields hold values such as "
+    "contract number, amount or notice period (get_fields, set_fields; search \"name:value\"). New post "
     "waits in the inbox with a suggested place; file_inbox_item puts it into the archive. "
     "trash_document only moves to the trash, restore_document brings it back."
 )
@@ -90,7 +91,7 @@ _MAX = {"type": "integer", "minimum": 1, "maximum": 200000, "description": f"Cha
 
 def build_tools(ops: SimpleNamespace) -> dict[str, dict]:
     """The tools by name: description, input schema, what it needs, and the function behind it."""
-    from .app import DismissIn, DocMetaIn, FileIn, MappeIn, MoveIn, RestoreIn, TagChangeIn, TagsIn
+    from .app import DismissIn, DocMetaIn, FelderIn, FileIn, MappeIn, MoveIn, RestoreIn, TagChangeIn, TagsIn
 
     def list_areas(user: User):
         return [{"name": a["name"], "label": a["label"], "documents": a["count"],
@@ -126,6 +127,10 @@ def build_tools(ops: SimpleNamespace) -> dict[str, dict]:
         text, info = _cut(ops.document_text(id, user=user), offset, max_chars)
         meta = {**_brief(doc), "file_name": doc["name"], "size": doc["size"],
                 "writable": user.can_write(doc["area"]), **info}
+        felder = doc.get("felder") or {}
+        if felder.get("vorlage") or felder.get("werte"):
+            meta["fields"] = {"template": felder.get("vorlage"), "values": felder.get("werte", {}),
+                              "unchecked": sorted(k for k, v in felder.get("quelle", {}).items() if v == "ki")}
         return [_text(meta), _text(text or "(no text recognised in this document)")]
 
     def list_tags(user: User, area: str = ""):
@@ -138,6 +143,22 @@ def build_tools(ops: SimpleNamespace) -> dict[str, dict]:
         if not add and not remove:
             raise ToolError("give tags to add and/or to remove")
         return ops.tags_change(TagChangeIn(ids=ids, add=add or [], remove=remove or []), user=user)
+
+    def get_fields(user: User, id: str):
+        return ops.document_felder(id, user=user)
+
+    def set_fields(user: User, id: str, template: str | None = None, values: dict | None = None,
+                   free_fields: dict | None = None, keep: bool = True):
+        if keep:                                  # change only the named values, the rest stays
+            current = ops.document_felder(id, user=user)
+            merged = {**current["werte"], **(values or {})}
+            sources = {k: v for k, v in current["quelle"].items() if k not in (values or {})}
+            zusatz = {**current["zusatz"], **(free_fields or {})}
+            template = current["vorlage"] if template is None else template
+        else:
+            merged, sources, zusatz = values or {}, {}, free_fields or {}
+        body = FelderIn(vorlage=template or None, werte=merged, quelle=sources, zusatz=zusatz)
+        return ops.document_felder_set(id, body, user=user)
 
     def update_document(user: User, id: str, title: str = "", date: str = ""):
         if not title and not date:
@@ -246,7 +267,7 @@ def build_tools(ops: SimpleNamespace) -> dict[str, dict]:
                      "offset": {"type": "integer", "minimum": 0, "description": "Skip this many hits (paging)."}})),
         "read_document": tool(
             read_document, "Read a document",
-            "A document's details (title, date, area, folder, tags) and the text read from it (text layer or OCR). "
+            "A document's details (title, date, area, folder, tags, fields) and the text read from it (text layer or OCR). "
             "Long texts come in parts: use offset for the next part.",
             _schema({"id": _ID, "offset": _OFFSET, "max_chars": _MAX}, ("id",))),
         "list_tags": tool(list_tags, "List tags", "All tags with the number of documents carrying them (Mappen not included).",
@@ -260,6 +281,32 @@ def build_tools(ops: SimpleNamespace) -> dict[str, dict]:
             "documents into that Mappe.",
             _schema({"ids": {"type": "array", "items": {"type": "string"}, "description": "Document ids."},
                      "add": _TAGS, "remove": _TAGS}, ("ids",)), write=True),
+        "get_fields": tool(
+            get_fields, "Read a document's fields",
+            "The values a document carries beside its tags: its template (vertrag, kaufbeleg, rechnung or none), "
+            "the values (amounts as 12.99, dates YYYY-MM-DD, periods like \"3 Monate\") and where each came from "
+            "(hand = typed or confirmed, ki = proposed by the AI, not checked yet).",
+            _schema({"id": _ID}, ("id",))),
+        "set_fields": tool(
+            set_fields, "Set a document's fields",
+            "Set template and values. Templates: vertrag (anbieter, vertragsnummer, kundennummer, betrag, intervall "
+            "monatlich/vierteljährlich/halbjährlich/jährlich/einmalig, beginn, mindestlaufzeit_monate, "
+            "verlaengerung_monate, kuendigungsfrist, ende), kaufbeleg (haendler, artikel, preis, kaufdatum, "
+            "garantie_monate, seriennummer), rechnung (aussteller, rechnungsnummer, betrag, zahlungsziel). German input "
+            "like \"12,99 €\" or \"31.12.2026\" is understood; an empty value removes the field. Values set here "
+            "count as checked. Search them with \"name:value\" in search_documents, e.g. vertragsnummer:123.",
+            _schema({"id": _ID,
+                     "template": {"type": "string", "enum": ["vertrag", "kaufbeleg", "rechnung", ""],
+                                  "description": "Template; empty removes it. Default: keep the current one."},
+                     "values": {"type": "object", "additionalProperties": {"type": ["string", "number", "null"]},
+                                "description": "Field name -> value."},
+                     "free_fields": {"type": "object", "additionalProperties": {
+                         "type": "object", "properties": {"typ": {"type": "string",
+                                                                  "enum": ["text", "betrag", "datum", "zahl", "dauer"]}}},
+                         "description": "Own fields beside the template: name -> {typ}."},
+                     "keep": {"type": "boolean", "description": "Keep values not named here (default true); "
+                                                                "false replaces all fields."}}, ("id",)),
+            write=True),
         "update_document": tool(
             update_document, "Change title or date",
             "Give a document a new title and/or date. Both live in the file name, so the file is renamed; the id stays.",
@@ -349,6 +396,8 @@ def mount_mcp(app: FastAPI, ops: SimpleNamespace) -> None:
             return {"content": [_text(f"{exc.detail} (status {exc.status_code})")], "isError": True}
         except (TypeError, ValueError) as exc:        # wrong kind of argument
             return {"content": [_text(f"invalid arguments: {exc}")], "isError": True}
+        if spec["write"]:                   # open pages reload (reading tools stay quiet)
+            app.state.changes.notify(*(("inbox", "docs") if "inbox" in name else ("docs",)))
         content = result if isinstance(result, list) and result and isinstance(result[0], dict) and "type" in result[0] \
             else [_text(result)]
         return {"content": content, "isError": False}

@@ -82,6 +82,10 @@ def test_edit_replaces_original_and_undo_works(client: TestClient, settings):
     assert out["path"].startswith(f"oliver/Banken/DKB/{doc['date']}_{doc['title']}_")
     new = client.get(f"/api/documents/{out['id']}").json()
     assert sorted(new["tags"]) == ["Bezahlt", "steuer"]
+    # who kept the old id finds the new document
+    assert client.get(f"/api/documents/{doc['id']}").status_code == 404
+    assert client.get(f"/api/documents/{doc['id']}/successor").json()["sha256"] == new["sha256"]
+    assert client.get(f"/api/documents/{out['id']}/successor").status_code == 404
     # … and comes back with "undo"
     assert client.post(f"/api/documents/{out['id']}/trash").status_code == 200
     back = client.post("/api/trash/restore", json={"trash_path": out["trash_path"]})

@@ -278,3 +278,86 @@ def test_layout_failure_falls_back_to_plain(monkeypatch):
     monkeypatch.setattr(mailpdf, "html_pdf", lambda msg: 1 / 0)
     data = mailpdf.mail_pdf(_mail(pdfs=(), body="Hallo"))
     assert data.startswith(b"%PDF-") and b"/Courier" in data
+
+
+def _photo(size=(1200, 1600), color=(240, 240, 230)):
+    import io
+    import random
+
+    from PIL import Image
+    img = Image.new("RGB", size, color)
+    rnd = random.Random(size[0])
+    px = img.load()
+    for _ in range(40000):                      # some noise, so the JPEG is the size of a real photo
+        px[rnd.randrange(size[0]), rnd.randrange(size[1])] = (rnd.randrange(256),) * 3
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=90)
+    return buf.getvalue()
+
+
+def test_photos_become_one_pdf_logos_stay_out(mailbox, tmp_path):
+    import pypdfium2 as pdfium
+    inbox, _ = mailbox
+    msg = _mail(pdfs=(), body="", subject="Rezept Mama")
+    msg.add_attachment(_photo(), maintype="image", subtype="jpeg", filename="IMG_0001.jpeg")
+    msg.add_attachment(_photo((1500, 1000)), maintype="image", subtype="jpeg", filename="IMG_0002.jpeg")
+    msg.add_attachment(_photo((200, 80)), maintype="image", subtype="jpeg", filename="logo.jpg")
+    event = inbox.process(msg.as_bytes())
+    assert event["result"] == "accepted" and event["files"] == ["Rezept Mama.pdf"]
+    pdf = pdfium.PdfDocument((tmp_path / "mail/hanna/Rezept Mama.pdf").read_bytes())
+    assert len(pdf) == 2                                          # both photos, not the logo
+    pdf.close()
+
+
+def test_photo_beside_pdf_and_without_subject(mailbox, tmp_path):
+    inbox, _ = mailbox
+    msg = _mail(subject="")
+    msg.add_attachment(_photo(), maintype="image", subtype="jpeg", filename="IMG_0003.jpeg")
+    event = inbox.process(msg.as_bytes())
+    assert sorted(event["files"]) == ["Foto.pdf", "Rechnung.pdf"]
+
+
+def test_only_a_small_picture_is_still_refused(mailbox):
+    inbox, _ = mailbox
+    msg = _mail(pdfs=(), body="")
+    msg.add_attachment(_photo((300, 100)), maintype="image", subtype="png", filename="signatur.png")
+    assert inbox.process(msg.as_bytes())["reason"] == "no_pdf"
+
+
+def _docx(media=(), textbox=True, text="Rp. Arexvy"):
+    import io
+    import zipfile
+    body = f"<w:txbxContent><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:txbxContent>" if textbox else \
+        f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("word/document.xml", f'<w:document xmlns:w="w"><w:body>{body}</w:body></w:document>')
+        for name, data in media:
+            z.writestr(f"word/media/{name}", data)
+    return buf.getvalue()
+
+
+def test_scan_to_word_becomes_pdf(mailbox, tmp_path):
+    import pypdfium2 as pdfium
+    inbox, _ = mailbox
+    msg = _mail(pdfs=(), body="Die Bilddaten wurden angehängt.", subject="From_BrotherDevice")
+    msg.add_attachment(_docx(media=(("image10.jpg", _photo((1000, 1400))), ("image2.jpg", _photo((1600, 1200))))),
+                       maintype="application", subtype="octet-stream", filename="20261130111508_001.docx")
+    event = inbox.process(msg.as_bytes())
+    assert event["result"] == "accepted" and event["files"] == ["20261130111508_001.pdf"]   # no PDF of the mail text
+    pdf = pdfium.PdfDocument((tmp_path / "mail/hanna/20261130111508_001.pdf").read_bytes())
+    assert len(pdf) == 2
+    assert pdf[0].get_size()[0] > pdf[0].get_size()[1]      # image2 before image10
+    pdf.close()
+
+
+def test_ordinary_word_file_comes_along(mailbox, tmp_path):
+    inbox, _ = mailbox
+    msg = _mail(pdfs=(), body="Anbei der Vertrag.")
+    msg.add_attachment(_docx(textbox=False, text="Mietvertrag"), maintype="application",
+                       subtype="vnd.openxmlformats-officedocument.wordprocessingml.document", filename="Vertrag.docx")
+    msg.add_attachment(b"PK-kaputt", maintype="application", subtype="octet-stream", filename="kaputt.docx")
+    event = inbox.process(msg.as_bytes())
+    assert sorted(event["files"]) == ["Vertrag.docx", "kaputt.docx"]
+    assert (tmp_path / "mail/hanna/Vertrag.docx").read_bytes().startswith(b"PK")

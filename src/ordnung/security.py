@@ -481,6 +481,8 @@ class Notifier:
         return None
 
 
+
+
 def describe_agent(agent: str) -> str:
     """Short, human description of a browser: "Safari · iPhone"."""
     a = agent or ""
