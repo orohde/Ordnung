@@ -138,6 +138,7 @@ class Index:
         self._text_lock = threading.Lock()
         self._migrate()
         self.clean_stored_texts()
+        self.reread_garbled_texts()
 
     def connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(self.db_path, timeout=30)
@@ -181,6 +182,20 @@ class Index:
                     changed += 1
             con.execute("INSERT INTO meta(key, value) VALUES('texts_clean', ?)", (str(changed),))
         return changed
+
+    def reread_garbled_texts(self) -> int:
+        """Once: texts read from a text layer that turned out to be symbols (broken font mapping)
+        go back into the queue, where those pages are now read as pictures. Returns how many."""
+        from .textextract import garbled_somewhere
+        with self.connect() as con:
+            if con.execute("SELECT 1 FROM meta WHERE key='texts_garbled2'").fetchone():
+                return 0
+            again = [sha for sha, body in con.execute(
+                "SELECT sha256, body FROM texts WHERE method IN ('text', 'mixed')").fetchall()
+                if garbled_somewhere(body)]
+            con.executemany("DELETE FROM texts WHERE sha256=?", [(sha,) for sha in again])
+            con.execute("INSERT INTO meta(key, value) VALUES('texts_garbled2', ?)", (str(len(again)),))
+        return len(again)
 
     # ------------------------------------------------------------------ scan
 

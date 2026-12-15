@@ -592,6 +592,8 @@ I18N.fr = {
   "dp.trash": "Supprimer",
   "dp.trashed": "« {title} » est dans la corbeille.",
   "dp.loading": "Recherche …",
+  "dp.nopreview": "Pas d’aperçu ici pour ce type de fichier. Le texte figure ci-dessus ; « Afficher » ouvre le fichier.",
+  "dp.gone": "Ce document n’est plus dans l’archive, peut-être déjà supprimé. La liste est rechargée.",
   "dp.back": "← Liste",
   "dp.sync": "défiler ensemble",
   "dp.summary": "{both} nombres sur {all} identiques · seulement à gauche : {a} · seulement à droite : {b}",

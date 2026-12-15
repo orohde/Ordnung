@@ -63,7 +63,7 @@ const I18N = {
     'dp.intro': 'Dokumente, die wahrscheinlich dasselbe Blatt sind (zweimal eingescannt): Fast alle Zahlen darauf – Beträge, Daten, Nummern – stimmen überein. Verglichen wird nur innerhalb eines Bereichs. Gelöschtes landet im Papierkorb.',
     'dp.empty': 'Keine möglichen Duplikate gefunden.', 'dp.same': '{n} % gleiche Zahlen', 'dp.samefile': 'identische Datei',
     'dp.keep': 'Kein Duplikat', 'dp.back': '← Liste', 'dp.sync': 'gemeinsam scrollen',
-    'dp.summary': '{both} von {all} Zahlen gleich · nur links: {a} · nur rechts: {b}', 'dp.trash': 'Löschen', 'dp.trashed': '„{title}“ liegt im Papierkorb.', 'dp.loading': 'Suche läuft …',
+    'dp.summary': '{both} von {all} Zahlen gleich · nur links: {a} · nur rechts: {b}', 'dp.trash': 'Löschen', 'dp.trashed': '„{title}“ liegt im Papierkorb.', 'dp.loading': 'Suche läuft …', 'dp.nopreview': 'Für diese Dateiart gibt es hier keine Vorschau. Der Text steht oben, „Ansehen“ öffnet die Datei.', 'dp.gone': 'Dieses Dokument ist nicht mehr im Archiv, etwa schon gelöscht. Die Liste wird neu geladen.',
     'ib.similar': 'vielleicht Duplikat', 'ib.similar.long': 'Sieht aus wie ein schon abgelegtes Dokument ({n} % gleiche Zahlen):',
     'tr.link': '🗑 Papierkorb', 'tr.title': 'Papierkorb', 'tr.deleted': 'Gelöscht', 'tr.from': 'Lag in',
     'tr.intro': 'Gelöschte Dokumente. „Wiederherstellen“ legt ein Dokument an seinen alten Platz zurück.',
@@ -591,7 +591,7 @@ const I18N = {
     'dp.intro': 'Documents that are probably the same page scanned twice: nearly all numbers on them – amounts, dates, reference numbers – match. Only documents of the same area are compared. Deleted ones go to the trash.',
     'dp.empty': 'No possible duplicates found.', 'dp.same': '{n} % matching numbers', 'dp.samefile': 'identical file',
     'dp.keep': 'Not a duplicate', 'dp.back': '← List', 'dp.sync': 'scroll together',
-    'dp.summary': '{both} of {all} numbers match · only left: {a} · only right: {b}', 'dp.trash': 'Delete', 'dp.trashed': '“{title}” is in the trash.', 'dp.loading': 'Searching …',
+    'dp.summary': '{both} of {all} numbers match · only left: {a} · only right: {b}', 'dp.trash': 'Delete', 'dp.trashed': '“{title}” is in the trash.', 'dp.loading': 'Searching …', 'dp.nopreview': 'There is no preview for this kind of file here. The text is above; “View” opens the file.', 'dp.gone': 'This document is no longer in the archive, perhaps deleted already. The list is reloaded.',
     'ib.similar': 'maybe a duplicate', 'ib.similar.long': 'Looks like a document already filed ({n} % matching numbers):',
     'tr.link': '🗑 Trash', 'tr.title': 'Trash', 'tr.deleted': 'Deleted', 'tr.from': 'Was in',
     'tr.intro': 'Deleted documents. “Restore” puts a document back where it was.',
@@ -1301,6 +1301,7 @@ const Live = {
         loadDocs(false, true);
         loadTags();
         if (!$('trashpage').hidden) loadTrash();
+        if (!$('doppelpage').hidden) loadDoppel(true);
         felderReload();
       }
       if (topics.has('docs') || topics.has('inbox')) loadStatus();
@@ -4942,7 +4943,8 @@ function dpCouple(a, b) {
 // the pages of a PDF as pictures in a scroll box (the browser's own viewer cannot be scrolled from here)
 async function dpRender(d, box, i) {
   const url = `api/documents/${d.sha256}/file`;
-  if (!/\.pdf$/i.test(d.path)) { box.innerHTML = `<img src="${url}" alt="${esc(d.title)}">`; return; }
+  if (/\.(png|jpe?g|gif|webp)$/i.test(d.path)) { box.innerHTML = `<img src="${url}" alt="${esc(d.title)}">`; return; }
+  if (!/\.pdf$/i.test(d.path)) { box.innerHTML = `<p class="set-hint">${esc(t('dp.nopreview'))}</p>`; return; }
   box.innerHTML = `<p class="set-hint">${esc(t('dp.loading'))}</p>`;
   try {
     if (!window.pdfjsLib) {
@@ -4950,6 +4952,11 @@ async function dpRender(d, box, i) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.mjs';
     }
     const res = await fetch(url, { credentials: 'same-origin' });
+    if (res.status === 404) {                       // deleted or moved meanwhile: the list follows
+      box.innerHTML = `<p class="set-hint">${esc(t('dp.gone'))}</p>`;
+      setTimeout(() => { if (Dp.shown === i && !$('doppelpage').hidden) loadDoppel(true); }, 1500);
+      return;
+    }
     if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
     const pdf = await pdfjsLib.getDocument({
       data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false,
@@ -4997,20 +5004,33 @@ function dpMarked(text, other) {
   }).join('');
 }
 
-async function loadDoppel() {
+const dpKey = p => p ? p.a.sha256 + p.b.sha256 : '';
+
+// again = true: something changed while the page is open (live update, a document gone);
+// the pair on screen stays if it is still there, otherwise the next one moves up
+async function loadDoppel(again = false) {
   const rows = $('doppel-rows');
-  rows.innerHTML = `<p class="set-hint">${esc(t('dp.loading'))}</p>`;
-  $('doppel-empty').hidden = true;
-  $('dp-detail').hidden = true;
-  $('dp-page').classList.remove('is-detail');
+  const before = again ? Dp.shown : -1;
+  const key = again ? dpKey(Dp.pairs[Dp.shown]) : '';
+  if (!again) {
+    rows.innerHTML = `<p class="set-hint">${esc(t('dp.loading'))}</p>`;
+    $('doppel-empty').hidden = true;
+    $('dp-detail').hidden = true;
+    $('dp-page').classList.remove('is-detail');
+  }
+  let pairs;
   try {
-    ({ pairs: Dp.pairs } = await api('doppel'));
-  } catch (e) { rows.innerHTML = ''; toast(esc(e.message)); return; }
-  Dp.pairs = Dp.pairs.slice();
+    ({ pairs } = await api('doppel'));
+  } catch (e) { if (!again) rows.innerHTML = ''; toast(esc(e.message)); return; }
+  Dp.pairs = pairs.slice();
+  const still = key ? Dp.pairs.findIndex(p => dpKey(p) === key) : -1;
+  if (still >= 0) { Dp.shown = still; renderDoppelList(); return; }
   Dp.shown = -1;
   renderDoppelList();
-  // a wide screen shows the first pair at once; a phone starts with the list
-  if (Dp.pairs.length && !matchMedia('(max-width: 900px)').matches) showDoppel(0);
+  if (!Dp.pairs.length) { showDoppel(-1); return; }
+  // a wide screen shows a pair at once; a phone starts with the list (or stays where it was)
+  if (before >= 0) showDoppel(Math.min(before, Dp.pairs.length - 1));
+  else if (!matchMedia('(max-width: 900px)').matches) showDoppel(0);
 }
 
 function renderDoppelList() {
@@ -5057,7 +5077,7 @@ async function showDoppel(i) {
       try {
         await api(`documents/${d.id}/trash`, { method: 'POST' });
         toast(esc(t('dp.trashed', { title: d.title })), null, 5000);
-        doppelDone(i);
+        doppelDone(dpKey(p));
         refreshArchive();
       } catch (e) { ev.target.disabled = false; toast(esc(e.message)); }
     });
@@ -5072,7 +5092,7 @@ async function showDoppel(i) {
   $('dp-keep').onclick = async () => {
     try {
       await api('doppel/kein-doppel', { method: 'POST', body: JSON.stringify({ a: p.a.sha256, b: p.b.sha256 }) });
-      doppelDone(i);
+      doppelDone(dpKey(p));
     } catch (e) { toast(esc(e.message)); }
   };
   const text = d => fetch(`api/documents/${d.sha256}/text`, { credentials: 'same-origin', headers: { 'X-Client-Id': CLIENT_ID } })
@@ -5089,7 +5109,9 @@ async function showDoppel(i) {
 }
 
 // a pair is dealt with: off the list, on to the next one
-function doppelDone(i) {
+function doppelDone(key) {
+  const i = Dp.pairs.findIndex(p => dpKey(p) === key);
+  if (i < 0) return;
   Dp.pairs.splice(i, 1);
   loadStatus();
   if (!Dp.pairs.length) { Dp.shown = -1; renderDoppelList(); showDoppel(-1); return; }

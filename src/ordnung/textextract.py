@@ -71,6 +71,47 @@ def _clean(text: str) -> str:
     return text.strip()[:MAX_TEXT_CHARS]
 
 
+_WORD = re.compile(r"^[(\"'„»]?[^\W\d_][^\W\d_\-]+(?:-[^\W\d_]+)*[.,:;!?)\"“«]*$")
+_VOWEL = re.compile(r"[aeiouyäöüéèàáíóúаеёиоуыэюяіїє]", re.I)   # Latin and Cyrillic
+_HAS_LETTER = re.compile(r"[^\W\d_]")
+
+
+def readable(text: str) -> float | None:
+    """Share of the words in a text that look like words (letters with a vowel). None if there are
+    too few words to say. Text layers with a broken font mapping come out as '>(,)*66?+7@)3*.+6A'."""
+    words = [w for w in text.split() if _HAS_LETTER.search(w)]
+    if len(words) < 20:
+        return None
+    return sum(1 for w in words if _WORD.match(w) and _VOWEL.search(w)) / len(words)
+
+
+_SYMBOLS = set('!"#$&\'()*+;<=>?@[\\]^`{|}~')
+
+
+def garbled(text: str) -> bool:
+    """A text layer that is there but cannot be read: worth reading the page as a picture.
+    Either the words are no words, or there are hardly any letters among a lot of symbols."""
+    share = readable(text)
+    if share is not None:
+        return share < 0.1
+    chars = [c for c in text if not c.isspace()]
+    return len(chars) >= 200 and sum(c in _SYMBOLS for c in chars) / len(chars) >= 0.3
+
+
+def garbled_somewhere(text: str, size: int = 150) -> bool:
+    """For a stored text, where the pages are no longer apart: any stretch of it garbled."""
+    words = text.split()
+    return any(garbled(" ".join(words[i:i + size])) for i in range(0, len(words), size))
+
+
+def _ocr_page(page, lang: str) -> str:
+    bitmap = page.render(scale=_scale(page, 300 / 72), grayscale=True)
+    image = bitmap.to_pil()
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return _ocr_image_bytes(buffer.getvalue(), lang)
+
+
 def extract_pdf(path: Path, ocr: bool, lang: str, max_ocr_pages: int) -> Extracted:
     import pypdfium2 as pdfium
 
@@ -84,13 +125,15 @@ def extract_pdf(path: Path, ocr: bool, lang: str, max_ocr_pages: int) -> Extract
                 textpage = page.get_textpage()
                 text = textpage.get_text_bounded()
                 textpage.close()
-                if len(text.strip()) < MIN_PAGE_CHARS and ocr and ocr_pages < max_ocr_pages:
-                    bitmap = page.render(scale=_scale(page, 300 / 72), grayscale=True)
-                    image = bitmap.to_pil()
-                    buffer = io.BytesIO()
-                    image.save(buffer, format="PNG")
-                    text = _ocr_image_bytes(buffer.getvalue(), lang)
-                    ocr_pages += 1
+                if ocr and ocr_pages < max_ocr_pages:
+                    if len(text.strip()) < MIN_PAGE_CHARS:
+                        text = _ocr_page(page, lang)
+                        ocr_pages += 1
+                    elif garbled(strip_controls(text)):      # a text layer, but only symbols
+                        read = _ocr_page(page, lang)
+                        ocr_pages += 1
+                        if (readable(read) or 0) > (readable(strip_controls(text)) or 0):
+                            text = read
                 parts.append(text)
             finally:
                 page.close()

@@ -592,6 +592,8 @@ I18N.it = {
   "dp.trash": "Elimina",
   "dp.trashed": "«{title}» è nel cestino.",
   "dp.loading": "Ricerca …",
+  "dp.nopreview": "Nessuna anteprima qui per questo tipo di file. Il testo è sopra; «Visualizza» apre il file.",
+  "dp.gone": "Questo documento non è più nell’archivio, forse già eliminato. L’elenco viene ricaricato.",
   "dp.back": "← Elenco",
   "dp.sync": "scorri insieme",
   "dp.summary": "{both} numeri su {all} uguali · solo a sinistra: {a} · solo a destra: {b}",
