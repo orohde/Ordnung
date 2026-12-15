@@ -49,6 +49,7 @@ from .index import Index
 from .textextract import extract, render_thumb, tesseract_available
 from .folders import STARTER_HOUSEHOLD, FolderError, FolderTemplate
 from .importplan import ImportPlanner
+from .doppel import Doppel
 from .inbox import AI_INSTRUCTIONS, SETTLE_SECONDS, InboxError, InboxService, inbox_prompts
 from .mailin import MailError, MailInbox, MailStore
 from .dav import DavKeys, mount as mount_dav
@@ -227,6 +228,11 @@ class AIChange(BaseModel):
     inbox_prompt: str | None = Field(None, max_length=6000)
     inbox_prompts: list[dict] | None = None
     inbox_default: str | None = Field(None, max_length=60)
+
+
+class KeinDoppelIn(BaseModel):
+    a: str = Field(pattern="^[0-9a-f]{64}$")
+    b: str = Field(pattern="^[0-9a-f]{64}$")
 
 
 class InboxAIIn(BaseModel):
@@ -596,6 +602,8 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
                                    app.state.rules, app.state.folders, app.state.importplan,
                                    upload_dir=settings.data / "hochgeladen", mail_dir=settings.data / "mail")
     app.state.inbox.felder = app.state.felder     # the AI's field values go along when filing
+    app.state.doppel = Doppel(app.state.index, settings.data / "doppel.json")
+    app.state.inbox.doppel = app.state.doppel     # "looks like one already filed"
     app.state.mail = MailInbox(MailStore(settings.data / "mail.json"), app.state.users,
                                settings.data / "mail", SETTLE_SECONDS)
     app.state.dav = DavKeys(settings.data / "dav.json")
@@ -1040,6 +1048,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         return {**app.state.index.meta(), "readonly": not writable, "version": __version__,
                 "ocr": app.state.system.load().ocr and tesseract_available(),
                 "inbox": inbox_counts(user),
+                "duplikate": app.state.doppel.count(allowed_areas(user)),
                 "ai": app.state.ai.load().enabled,
                 "reference": app.state.reference.meta() if app.state.reference is not None and user.is_admin else None}
 
@@ -1464,6 +1473,24 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
                 except FolderError:
                     pass
         return {"moved": len(moved), "ids": moved, "failed": failed, "folder_removed": removed_template}
+
+    # ----------------------------------------------------------- Doppel
+
+    @app.get("/api/doppel", tags=["archive"])
+    def doppel_pairs(user: User = Depends(current_user)):
+        """Archive documents that are likely the same paper (scanned twice), within one area."""
+        return {"pairs": app.state.doppel.pairs(allowed_areas(user))}
+
+    @app.post("/api/doppel/kein-doppel", tags=["archive"])
+    def doppel_dismiss(body: KeinDoppelIn, user: User = Depends(current_user)):
+        with app.state.index.connect() as con:
+            def writable(sha: str) -> bool:       # the same file may lie in several areas: one of them will do
+                return any(user.can_write(r[0]) for r in con.execute("SELECT area FROM files WHERE sha256=?", (sha,)))
+            ok = writable(body.a) and writable(body.b)
+        if not ok:
+            raise HTTPException(status_code=404, detail="unknown document")
+        app.state.doppel.dismiss(body.a, body.b)
+        return {"ok": True}
 
     @app.get("/api/trash", tags=["archive"])
     def trash_items(user: User = Depends(current_user)):
@@ -2263,6 +2290,15 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         inbox_scope(user)
         return user
 
+    def _seen_by(item: dict, user: User) -> dict:
+        """Hints to archive documents (same file, likely the same paper) only where the user may read."""
+        s = item.get("suggestion")
+        if s and not user.is_admin:
+            for hint in ("duplicate", "similar"):
+                if s.get(hint) and not user.can_read(s[hint].get("area", "")):
+                    s[hint] = None
+        return item
+
     def _own_item(key: str, user: User, check: bool = True) -> dict | None:
         """The item, if it is one of the user's. With ``check`` (only guarding another call) an
         administrator passes straight on, so the call answers as it always did."""
@@ -2275,7 +2311,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         scope = inbox_scope(user)
         if scope is not None and not scope & set(item["areas"]):
             raise HTTPException(status_code=404, detail="unknown item")
-        return item
+        return _seen_by(item, user)
 
     def upload_folder(user: User) -> Path:
         """Where a browser upload lands: for a non-admin in the subfolder of their own area, so
@@ -2292,7 +2328,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
     def inbox_list(status: str = Query("new", pattern="^(new|filed|dismissed)$"),
                    user: User = Depends(inbox_user)):
         scope = inbox_scope(user)
-        return {"items": app.state.inbox.items(status, scope), "counts": app.state.inbox.counts(scope),
+        return {"items": [_seen_by(i, user) for i in app.state.inbox.items(status, scope)], "counts": app.state.inbox.counts(scope),
                 "archive_writable": path_status(str(app.state.index.archive))["writable"],
                 "inboxes": [{"id": i.id, "name": i.name, "area": i.area, "enabled": i.enabled,
                              "after_import": i.after_import, "delete_days": i.delete_days,
@@ -2300,6 +2336,14 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
                             for i in app.state.storage.load().inboxes] if scope is None else [],
                 "folders": sorted(app.state.folders.effective(), key=str.casefold),
                 "areas": sorted(app.state.inbox.area_names() if scope is None else scope)}
+
+    @app.get("/api/inbox/ai-prompts", tags=["inbox"])
+    def inbox_ai_prompts(user: User = Depends(inbox_user)):
+        """What "KI fragen" offers: the saved instructions, for everyone with an inbox.
+        Provider, model and limit stay with the administrators (GET /api/ai)."""
+        config = app.state.ai.load()
+        prompts, default = inbox_prompts(config)
+        return {"enabled": bool(config.enabled), "prompts": prompts, "default": default}
 
     @app.post("/api/inbox/rescan", tags=["inbox"])
     def inbox_rescan(user: User = Depends(require_admin)):
@@ -2441,9 +2485,11 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
     @app.post("/api/inbox/{key}/ai", tags=["inbox"])
     def inbox_ai(key: str, body: InboxAIIn | None = None, user: User = Depends(inbox_user)):
         _own_item(key, user)
+        if body and body.instructions and not user.is_admin:   # others choose a saved instruction
+            raise HTTPException(status_code=403, detail="instructions only for administrators")
         try:
             return app.state.inbox.ask_ai(key, app.state.ai, body.instructions if body else None,
-                                          body.prompt if body else None)
+                                          body.prompt if body else None, areas=inbox_scope(user))
         except (InboxError, AIError) as exc:
             raise _inbox_error(exc) from exc
 

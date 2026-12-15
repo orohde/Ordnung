@@ -84,7 +84,7 @@ class AIConfig:
     base_url: str = ""
     monthly_limit_usd: float = 10.0
     excluded_areas: list[str] = field(default_factory=list)
-    inbox_auto: bool = False      # ask automatically when no rule and no inbox folder helps
+    inbox_auto: bool = False      # ask automatically when no rule and no inbox folder helps, or no title
     inbox_prompt: str = ""        # old single task text; read once into inbox_prompts
     inbox_prompts: list[dict] = field(default_factory=list)  # [{name, text}] for "KI fragen"
     inbox_default: str = ""       # name of the instruction preselected in the inbox

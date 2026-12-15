@@ -137,6 +137,7 @@ class Index:
         self._scan_lock = threading.Lock()
         self._text_lock = threading.Lock()
         self._migrate()
+        self.clean_stored_texts()
 
     def connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(self.db_path, timeout=30)
@@ -162,6 +163,24 @@ class Index:
                 "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                 (SCHEMA_VERSION,),
             )
+
+    def clean_stored_texts(self) -> int:
+        """Once: take control characters out of texts read before ``strip_controls`` existed,
+        in the stored text and in the full-text index. Returns how many texts changed."""
+        from .textextract import strip_controls
+        with self.connect() as con:
+            if con.execute("SELECT 1 FROM meta WHERE key='texts_clean'").fetchone():
+                return 0
+            changed = 0
+            for sha, body in con.execute("SELECT sha256, body FROM texts").fetchall():
+                clean = strip_controls(body)
+                if clean != body:
+                    con.execute("UPDATE texts SET body=? WHERE sha256=?", (clean, sha))
+                    con.execute("UPDATE fts SET body=? WHERE rowid IN (SELECT id FROM files WHERE sha256=?)",
+                                (clean, sha))
+                    changed += 1
+            con.execute("INSERT INTO meta(key, value) VALUES('texts_clean', ?)", (str(changed),))
+        return changed
 
     # ------------------------------------------------------------------ scan
 

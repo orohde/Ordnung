@@ -59,6 +59,12 @@ const I18N = {
     'tr.rule': 'Dokumente werden {n} Tage nach dem Löschen endgültig entfernt (einstellbar unter Einstellungen → Ablage).',
     'tr.rule0': 'Der Papierkorb wird nie automatisch geleert (einstellbar unter Einstellungen → Ablage).',
     'tr.left': 'noch {n} Tag(e)', 'tr.today': 'wird heute entfernt',
+    'dp.short': 'Duplikate', 'dp.title': 'Mögliche Duplikate',
+    'dp.intro': 'Dokumente, die wahrscheinlich dasselbe Blatt sind (zweimal eingescannt): Fast alle Zahlen darauf – Beträge, Daten, Nummern – stimmen überein. Verglichen wird nur innerhalb eines Bereichs. Gelöschtes landet im Papierkorb.',
+    'dp.empty': 'Keine möglichen Duplikate gefunden.', 'dp.same': '{n} % gleiche Zahlen', 'dp.samefile': 'identische Datei',
+    'dp.keep': 'Kein Duplikat', 'dp.back': '← Liste', 'dp.sync': 'gemeinsam scrollen',
+    'dp.summary': '{both} von {all} Zahlen gleich · nur links: {a} · nur rechts: {b}', 'dp.trash': 'Löschen', 'dp.trashed': '„{title}“ liegt im Papierkorb.', 'dp.loading': 'Suche läuft …',
+    'ib.similar': 'vielleicht Duplikat', 'ib.similar.long': 'Sieht aus wie ein schon abgelegtes Dokument ({n} % gleiche Zahlen):',
     'tr.link': '🗑 Papierkorb', 'tr.title': 'Papierkorb', 'tr.deleted': 'Gelöscht', 'tr.from': 'Lag in',
     'tr.intro': 'Gelöschte Dokumente. „Wiederherstellen“ legt ein Dokument an seinen alten Platz zurück.',
     'acc.lang': 'Sprache', 'acc.lang.hint': 'Gilt für dieses Konto auf allen Geräten.',
@@ -581,6 +587,12 @@ const I18N = {
     'tr.rule': 'Documents are removed for good {n} days after deletion (Settings → Storage).',
     'tr.rule0': 'The trash is never emptied automatically (Settings → Storage).',
     'tr.left': '{n} day(s) left', 'tr.today': 'removed today',
+    'dp.short': 'Duplicates', 'dp.title': 'Possible duplicates',
+    'dp.intro': 'Documents that are probably the same page scanned twice: nearly all numbers on them – amounts, dates, reference numbers – match. Only documents of the same area are compared. Deleted ones go to the trash.',
+    'dp.empty': 'No possible duplicates found.', 'dp.same': '{n} % matching numbers', 'dp.samefile': 'identical file',
+    'dp.keep': 'Not a duplicate', 'dp.back': '← List', 'dp.sync': 'scroll together',
+    'dp.summary': '{both} of {all} numbers match · only left: {a} · only right: {b}', 'dp.trash': 'Delete', 'dp.trashed': '“{title}” is in the trash.', 'dp.loading': 'Searching …',
+    'ib.similar': 'maybe a duplicate', 'ib.similar.long': 'Looks like a document already filed ({n} % matching numbers):',
     'tr.link': '🗑 Trash', 'tr.title': 'Trash', 'tr.deleted': 'Deleted', 'tr.from': 'Was in',
     'tr.intro': 'Deleted documents. “Restore” puts a document back where it was.',
     'acc.lang': 'Language', 'acc.lang.hint': 'For this account, on all devices.',
@@ -2111,6 +2123,8 @@ async function loadStatus() {
       : `${t('status.docs', { n: s.total })} · ${t('status.scan', { t: time })}${texts} · v${s.version}`;
     const badge = $('ib-badge');
     if (s.inbox) { badge.hidden = !s.inbox.new; badge.textContent = s.inbox.new; }
+    $('dp-badge').hidden = !s.duplikate;            // null while the first search still runs
+    $('dp-badge').textContent = s.duplikate || '';
     if (s.scanning && !s.last_scan) statusTimer = setTimeout(async () => { await loadStatus(); await showApp(); }, 3000);
     else statusTimer = setTimeout(loadStatus, texts ? 15000 : 60000);
   } catch { /* shown elsewhere */ }
@@ -2135,18 +2149,21 @@ function route() {
   const imp = State.me.is_admin && /^#\/import/.test(location.hash);
   const ib = writesAny() && /^#\/eingang/.test(location.hash);
   const trash = /^#\/papierkorb/.test(location.hash);
+  const doppel = /^#\/(duplikate|doppel)/.test(location.hash);
   $('trashpage').hidden = !trash;
+  $('doppelpage').hidden = !doppel;
   const inSettings = !!m;
   $('settings').hidden = !inSettings;
   $('rules').hidden = !r;
   $('importpage').hidden = !imp;
   $('inboxpage').hidden = !ib;
-  const other = inSettings || !!r || imp || ib || trash;
+  const other = inSettings || !!r || imp || ib || trash || doppel;
   $('archive-toolbar').hidden = other;
   $('archive-layout').hidden = other;
   if (!ib) clearTimeout(Inb.timer);
   if (ib) { openInbox(); return; }
   if (trash) { loadTrash(); return; }
+  if (doppel) { loadDoppel(); return; }
   if (r) { openRules(r[1] ? decodeURIComponent(r[1]) : ''); return; }
   if (imp) { loadImport(); return; }
   if (!inSettings) return;
@@ -3458,6 +3475,7 @@ function renderInboxList() {
     else sub = `<span class="ib-muted">${esc(t('ib.nosugg'))}</span>`;
     const flags = [];
     if (s && s.duplicate) flags.push(`<span class="tag warn">${esc(t('ib.dup'))}</span>`);
+    else if (s && s.similar) flags.push(`<span class="tag warn">${esc(t('ib.similar'))}</span>`);
     if (s && s.conflict) flags.push(`<span class="tag warn">?</span>`);
     row.innerHTML = `<div class="ib-row-name">${esc(it.name)}</div><div class="ib-row-sub">${sub} ${flags.join('')}</div>`;
     row.addEventListener('click', () => { Inb.key = it.key; renderInboxList(); showItem(it); });
@@ -3506,7 +3524,15 @@ function showItem(it) {
     cands.appendChild(el);
   }
   const dup = $('ib-dup');
-  dup.hidden = !s.duplicate;
+  dup.hidden = !s.duplicate && !s.similar;
+  if (!s.duplicate && s.similar) {
+    // another scan of the same page (same numbers): show it, filing stays possible
+    const href = `api/documents/${s.similar.sha256}/file`;
+    dup.innerHTML = `${esc(t('ib.similar.long', { n: Math.round(s.similar.score * 100) }))}<br>` +
+      `<a class="ib-dup-path mono" href="${href}" target="_blank" rel="noopener" title="${esc(t('ib.dup.open'))}">${esc(s.similar.path)}</a>` +
+      (it.status === 'new' ? `<span class="ib-dup-actions"><button type="button" class="fd-button fd-button--transparent" id="ib-dup-dismiss">${esc(t('ib.dismiss'))}</button></span>` : '');
+    $('ib-dup-dismiss')?.addEventListener('click', dismissItem);
+  }
   if (s.duplicate) {
     // identical checksum: show where the copy lies, open it, or drop the new one right here
     const href = `api/documents/${s.duplicate.sha256}/file`;
@@ -3611,12 +3637,12 @@ async function askAI() {
   const key = Inb.shown;
   let cfg;
   try {
-    cfg = await api('ai');
+    cfg = await api('inbox/ai-prompts');           // for everyone with an inbox, not only admins
   } catch (e) {
     setMsg($('ib-msg'), errText(e), false);
     return;
   }
-  const prompts = cfg.inbox_prompts || [];
+  const prompts = cfg.prompts || [];
   if (prompts.length <= 1) {                      // nothing to choose
     await runAI(key, prompts[0] ? prompts[0].name : null);
     return;
@@ -3625,7 +3651,7 @@ async function askAI() {
   const list = $('ai-dlg-list');
   list.innerHTML = prompts.map((p, i) => {
     const first = p.text.split('\n').find(l => l.trim()) || '';
-    const isDefault = p.name === cfg.inbox_default;
+    const isDefault = p.name === cfg.default;
     return `<label class="ai-choice"><input type="radio" name="ai-choice" value="${i}"${isDefault ? ' checked' : ''}>` +
       `<span><span><b>${esc(p.name)}</b>${isDefault ? ` <em class="ai-choice-std">(${esc(t('ai.prompts.std'))})</em>` : ''}</span>` +
       `<small>${esc(first.length > 140 ? first.slice(0, 140) + ' …' : first)}</small></span></label>`;
@@ -3640,6 +3666,7 @@ async function askAI() {
       dlg.close('ask');
     }
   };
+  $('ai-dlg-edit').hidden = !State.me.is_admin;   // the settings page is for admins
   $('ai-dlg-edit').onclick = () => dlg.close('');
   dlg.onclose = async () => {
     if (dlg.returnValue !== 'ask') return;
@@ -4029,6 +4056,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('ib-file-agree').addEventListener('click', fileAgreeing);
   $('ib-form').addEventListener('submit', ev => { ev.preventDefault(); fileItem(false); });
   $('ib-ai').addEventListener('click', askAI);
+  dpCouple($('dp-text-a'), $('dp-text-b'));
+  $('dp-sync').checked = Dp.sync;
+  $('dp-sync').addEventListener('change', ev => {
+    Dp.sync = ev.target.checked;
+    localStorage.setItem('dpSync', Dp.sync ? '1' : '0');
+  });
+  document.querySelector('.dp-back').addEventListener('click', () => {   // phone: back to the list of pairs
+    $('dp-page').classList.remove('is-detail');
+    $('dp-detail').hidden = true;
+  });
   initPicker();
   initTags();
   initSenders();
@@ -4881,6 +4918,182 @@ async function loadTrash() {
     });
     rows.appendChild(tr);
   }
+}
+
+// ------------------------------------------------------- possible duplicates
+
+const Dp = { pairs: [], shown: -1, pdfs: [], sync: localStorage.getItem('dpSync') !== '0' };
+
+// two scroll boxes move together (same share of their length, pages may differ in number)
+function dpCouple(a, b) {
+  let leader = null, release;
+  const follow = (from, to) => from.addEventListener('scroll', () => {
+    if (!Dp.sync || (leader && leader !== from)) return;
+    leader = from;
+    const range = from.scrollHeight - from.clientHeight;
+    to.scrollTop = range > 0 ? from.scrollTop / range * (to.scrollHeight - to.clientHeight) : 0;
+    clearTimeout(release);
+    release = setTimeout(() => { leader = null; }, 120);
+  }, { passive: true });
+  follow(a, b);
+  follow(b, a);
+}
+
+// the pages of a PDF as pictures in a scroll box (the browser's own viewer cannot be scrolled from here)
+async function dpRender(d, box, i) {
+  const url = `api/documents/${d.sha256}/file`;
+  if (!/\.pdf$/i.test(d.path)) { box.innerHTML = `<img src="${url}" alt="${esc(d.title)}">`; return; }
+  box.innerHTML = `<p class="set-hint">${esc(t('dp.loading'))}</p>`;
+  try {
+    if (!window.pdfjsLib) {
+      window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.mjs');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.mjs';
+    }
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+    const pdf = await pdfjsLib.getDocument({
+      data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false,
+      standardFontDataUrl: new URL('vendor/pdfjs/standard_fonts/', location.href).href,
+    }).promise;
+    Dp.pdfs.push(pdf);
+    if (Dp.shown !== i) return;
+    box.innerHTML = '';
+    const width = Math.max(200, box.clientWidth - 16);
+    const dpr = window.devicePixelRatio || 1;
+    for (let n = 1; n <= Math.min(pdf.numPages, 30); n++) {
+      const page = await pdf.getPage(n);
+      if (Dp.shown !== i) return;
+      const vp = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(vp.width * dpr);
+      canvas.height = Math.floor(vp.height * dpr);
+      canvas.style.width = Math.floor(vp.width) + 'px';
+      box.appendChild(canvas);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+    }
+  } catch (e) {
+    box.innerHTML = `<iframe src="${url}#view=FitH" title="${esc(d.title)}"></iframe>`;   // as before
+  }
+}
+
+// the numbers a duplicate is recognised by (as on the server: at least four digits)
+function dpNumbers(text) {
+  const out = new Set();
+  for (const m of (text || '').matchAll(/\d[\d.,/:\-]*\d|\d/g)) {
+    const d = m[0].replace(/\D/g, '');
+    if (d.length >= 4) out.add(d);
+  }
+  return out;
+}
+
+const dpWord = w => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+
+// the text with every word the other text lacks marked (the order differs from scan to scan)
+function dpMarked(text, other) {
+  const there = new Set((other || '').split(/\s+/).map(dpWord));
+  return (text || '').split(/(\s+)/).map(part => {
+    const w = dpWord(part);
+    return /\S/.test(part) && w.length > 1 && !there.has(w) ? `<mark>${esc(part)}</mark>` : esc(part);
+  }).join('');
+}
+
+async function loadDoppel() {
+  const rows = $('doppel-rows');
+  rows.innerHTML = `<p class="set-hint">${esc(t('dp.loading'))}</p>`;
+  $('doppel-empty').hidden = true;
+  $('dp-detail').hidden = true;
+  $('dp-page').classList.remove('is-detail');
+  try {
+    ({ pairs: Dp.pairs } = await api('doppel'));
+  } catch (e) { rows.innerHTML = ''; toast(esc(e.message)); return; }
+  Dp.pairs = Dp.pairs.slice();
+  Dp.shown = -1;
+  renderDoppelList();
+  // a wide screen shows the first pair at once; a phone starts with the list
+  if (Dp.pairs.length && !matchMedia('(max-width: 900px)').matches) showDoppel(0);
+}
+
+function renderDoppelList() {
+  const rows = $('doppel-rows');
+  rows.innerHTML = '';
+  $('doppel-empty').hidden = Dp.pairs.length > 0;
+  $('dp-page').classList.toggle('is-empty', !Dp.pairs.length);
+  Dp.pairs.forEach((p, i) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'dp-row' + (i === Dp.shown ? ' is-active' : '');
+    row.innerHTML = `<span class="tag warn">${esc(p.same_file ? t('dp.samefile') : t('dp.same', { n: Math.round(p.score * 100) }))}</span>` +
+      `<span class="doc-title">${esc(p.a.title)}</span><span class="doc-title">${esc(p.b.title)}</span>` +
+      `<span class="doc-folder">${esc(areaLabel(p.a.area))} · ${esc(formatDate(p.a.date))} / ${esc(formatDate(p.b.date))}</span>`;
+    row.addEventListener('click', () => showDoppel(i));
+    rows.appendChild(row);
+  });
+}
+
+async function showDoppel(i) {
+  const p = Dp.pairs[i];
+  if (!p) { $('dp-detail').hidden = true; $('dp-page').classList.remove('is-detail'); return; }
+  Dp.shown = i;
+  renderDoppelList();
+  $('dp-page').classList.add('is-detail');
+  const detail = $('dp-detail');
+  detail.hidden = false;
+  $('dp-score').textContent = p.same_file ? t('dp.samefile') : t('dp.same', { n: Math.round(p.score * 100) });
+  $('dp-keep').hidden = !canWrite({ area: p.a.area });
+  $('dp-summary').textContent = t('dp.loading');
+  $('dp-text-a').innerHTML = $('dp-text-b').innerHTML = '';
+  const doc = (d, el) => {
+    const where = [areaLabel(d.area), d.folder || t('tree.root')].join(' · ');
+    const url = `api/documents/${d.sha256}/file`;
+    el.innerHTML = `<div class="dp-doc-head"><div class="dp-doc-info"><div class="doc-title">${esc(d.title)}</div>` +
+      `<div class="doc-folder">${esc(formatDate(d.date))} · ${esc(where)}</div>` +
+      `<div class="mono doc-folder">${esc(d.path.split('/').pop())}</div></div>` +
+      `<div class="dp-actions"><a class="fd-button fd-button--transparent" target="_blank" rel="noopener" href="${url}">${esc(t('tr.view'))}</a>` +
+      (canWrite({ area: d.area }) ? `<button type="button" class="fd-button" data-trash>${esc(t('dp.trash'))}</button>` : '') +
+      `</div></div>` +
+      `<div class="dp-scroll"></div>`;
+    el.querySelector('[data-trash]')?.addEventListener('click', async ev => {
+      ev.target.disabled = true;
+      try {
+        await api(`documents/${d.id}/trash`, { method: 'POST' });
+        toast(esc(t('dp.trashed', { title: d.title })), null, 5000);
+        doppelDone(i);
+        refreshArchive();
+      } catch (e) { ev.target.disabled = false; toast(esc(e.message)); }
+    });
+  };
+  doc(p.a, $('dp-doc-a'));
+  doc(p.b, $('dp-doc-b'));
+  Dp.pdfs.splice(0).forEach(x => x.destroy());
+  const [sa, sb] = [$('dp-doc-a'), $('dp-doc-b')].map(el => el.querySelector('.dp-scroll'));
+  dpCouple(sa, sb);
+  dpRender(p.a, sa, i);
+  dpRender(p.b, sb, i);
+  $('dp-keep').onclick = async () => {
+    try {
+      await api('doppel/kein-doppel', { method: 'POST', body: JSON.stringify({ a: p.a.sha256, b: p.b.sha256 }) });
+      doppelDone(i);
+    } catch (e) { toast(esc(e.message)); }
+  };
+  const text = d => fetch(`api/documents/${d.sha256}/text`, { credentials: 'same-origin', headers: { 'X-Client-Id': CLIENT_ID } })
+    .then(r => (r.ok ? r.text() : '')).catch(() => '');
+  const [ta, tb] = await Promise.all([text(p.a), text(p.b)]);
+  if (Dp.shown !== i) return;                       // another pair was picked meanwhile
+  const na = dpNumbers(ta), nb = dpNumbers(tb);
+  const both = [...na].filter(n => nb.has(n)).length;
+  const onlyA = [...na].filter(n => !nb.has(n)), onlyB = [...nb].filter(n => !na.has(n));
+  const list = l => l.length ? l.slice(0, 8).join(', ') + (l.length > 8 ? ' …' : '') : '–';
+  $('dp-summary').textContent = t('dp.summary', { both, all: new Set([...na, ...nb]).size, a: list(onlyA), b: list(onlyB) });
+  $('dp-text-a').innerHTML = dpMarked(ta, tb);
+  $('dp-text-b').innerHTML = dpMarked(tb, ta);
+}
+
+// a pair is dealt with: off the list, on to the next one
+function doppelDone(i) {
+  Dp.pairs.splice(i, 1);
+  loadStatus();
+  if (!Dp.pairs.length) { Dp.shown = -1; renderDoppelList(); showDoppel(-1); return; }
+  showDoppel(Math.min(i, Dp.pairs.length - 1));
 }
 
 // ------------------------------------------------------- folder menu

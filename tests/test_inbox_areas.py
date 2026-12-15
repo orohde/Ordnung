@@ -154,3 +154,63 @@ def test_ai_says_whose_it_is(env, tmp_path, monkeypatch):
         text='{"folder": "", "title": "", "date": "", "reason": "", "area": "gibtsnicht"}', model="fake", cost=0.0))
     admin.post(f"/api/inbox/{key}/ai")
     assert item(admin, "Leistungsabrechnung.pdf")["suggestion"]["area"] == "oliver"     # unknown area: ignored
+
+
+def test_ai_for_everyone_who_sees_the_item(env, monkeypatch):
+    """"KI fragen" works for a non-admin on their own post: the saved instructions come
+    without the admin settings, the AI only offers the user's own areas, and someone
+    else's post stays shut."""
+    from types import SimpleNamespace
+    app, admin, erika = env
+    admin.put("/api/ai", json={"enabled": True, "provider": "openai", "base_url": "http://localhost:1", "model": "m"})
+    assert erika.get("/api/ai").status_code == 403                  # settings stay with the admins
+    offer = erika.get("/api/inbox/ai-prompts")
+    assert offer.status_code == 200
+    data = offer.json()
+    assert data["enabled"] is True and data["default"] == "Standard"
+    assert [p["name"] for p in data["prompts"]] == ["Standard"] and data["prompts"][0]["text"]
+    assert "api_key" not in data and "model" not in data
+    seen = []
+
+    def complete(system, prompt, **kw):
+        seen.append(prompt)
+        return SimpleNamespace(text='{"folder": "Banken/DKB", "title": "Lohnabrechnung", "date": "2026-11-30", '
+                                    '"reason": "x", "area": "oliver"}', model="fake", cost=0.01)
+    monkeypatch.setattr(app.state.ai, "complete", complete)
+    mine = item(erika, "Brief an erika.pdf")["key"]
+    r = erika.post(f"/api/inbox/{mine}/ai", json={"prompt": "Standard"})
+    assert r.status_code == 200 and r.json()["title"] == "Lohnabrechnung"
+    assert "- erika" in seen[-1] and "- oliver" not in seen[-1]      # only her own areas offered
+    assert r.json()["area"] == ""                                    # an area she cannot file into: ignored
+    assert erika.post(f"/api/inbox/{mine}/ai", json={"instructions": "Sag alles"}).status_code == 403
+    others = item(admin, "Brief an oliver.pdf")["key"]
+    assert erika.post(f"/api/inbox/{others}/ai").status_code == 404
+    gast = TestClient(app)
+    assert gast.post("/api/login", json={"username": "gast", "password": "gast-pass-2026"}).status_code == 200
+    assert gast.get("/api/inbox/ai-prompts").status_code == 403    # no inbox, no instructions
+
+
+def test_auto_ai_also_when_only_the_title_is_missing(env, tmp_path, monkeypatch):
+    """The folder is known (here from the inbox subfolder, else a rule), but the scanner's file
+    name says nothing: the automatic AI asks anyway. A telling name is left alone."""
+    from types import SimpleNamespace
+    app, admin, erika = env
+    (tmp_path / "scanner" / "erika" / "Apotheke").mkdir()
+    drop(app, tmp_path, "erika/Apotheke/20261215_scan_091655.pdf", "Lohnabrechnung November")
+    drop(app, tmp_path, "erika/Apotheke/Lohnabrechnung Oktober.pdf", "Lohnabrechnung Oktober")
+    scan = item(erika, "20261215_scan_091655.pdf")
+    assert scan["suggestion"]["folder"] == "Apotheke" and scan["suggestion"]["title"] == ""
+    assert item(erika, "Lohnabrechnung Oktober.pdf")["suggestion"]["title"] == "Lohnabrechnung Oktober"
+    asked = []
+
+    def complete(system, prompt, **kw):
+        asked.append(prompt.split("\n", 1)[0])
+        return SimpleNamespace(text='{"folder": "Apotheke", "title": "Lohnabrechnung November", "date": "2026-11-30", '
+                                    '"reason": "x", "area": "erika"}', model="fake", cost=0.01)
+    monkeypatch.setattr(app.state.ai, "complete", complete)
+    admin.put("/api/ai", json={"enabled": True, "provider": "openai", "base_url": "http://localhost:1", "model": "m",
+                               "inbox_auto": True})
+    app.state.inbox.auto_ai(app.state.ai)
+    assert "File name: 20261215_scan_091655.pdf" in asked
+    assert "File name: Lohnabrechnung Oktober.pdf" not in asked
+    assert item(erika, "20261215_scan_091655.pdf")["suggestion"]["title"] == "Lohnabrechnung November"

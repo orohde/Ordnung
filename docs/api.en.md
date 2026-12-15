@@ -78,8 +78,12 @@ Documents have an `id` (the short ID from the file name). Areas are named like t
 | POST | `/api/altablage` | Into the old files or back, `{"ids": […]}` or `{"folder": "…"}`, `{"restore": true}` |
 | GET | `/api/inbox` | Inbox with suggestions |
 | POST | `/api/inbox/upload` | Files into the inbox, `{"files": [{"name": "scan.pdf", "data": "<base64>"}], "combine": false}` |
+| GET | `/api/inbox/ai-prompts` | The saved instructions for *Ask AI* (for everyone with an inbox) |
+| POST | `/api/inbox/{key}/ai` | Ask the AI for folder, title, date and area, `{"prompt": "Standard"}`; free `instructions` for administrators only |
 | POST | `/api/inbox/{key}/file` | File it, `{"area": "oliver", "folder": "…", "title": "…", "date": "2026-11-09", "tags": []}` |
 | POST | `/api/rescan` | Read the folders again now |
+| GET | `/api/doppel` | Likely duplicates in the archive (same numbers, per area), pairs `a`/`b` with `score`; `/api/status` gives the count as `duplikate` |
+| POST | `/api/doppel/kein-doppel` | Hide a pair, `{"a": "<sha256>", "b": "<sha256>"}` |
 | GET | `/api/events` | Changes as Server-Sent Events, see below |
 
 ### List and search: `GET /api/documents`

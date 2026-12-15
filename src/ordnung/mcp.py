@@ -201,6 +201,7 @@ def build_tools(ops: SimpleNamespace) -> dict[str, dict]:
                                  "title": s.get("title") or s.get("title_fallback"),
                                  "date": s.get("date") or s.get("date_fallback"),
                                  "conflict": s.get("conflict"), "duplicate_of": (s.get("duplicate") or {}).get("path"),
+                                 "probably_same_as": (s.get("similar") or {}).get("path"),
                                  "other_folders": [c["folder"] for c in s.get("candidates", [])[1:]]}
         return out
 

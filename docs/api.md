@@ -78,8 +78,12 @@ Dokumente haben eine `id` (die Kurz-ID aus dem Dateinamen). Bereiche heißen wie
 | POST | `/api/altablage` | In die Altablage oder zurück, `{"ids": […]}` bzw. `{"folder": "…"}`, `{"restore": true}` |
 | GET | `/api/inbox` | Posteingang mit Vorschlägen |
 | POST | `/api/inbox/upload` | Dateien in den Posteingang, `{"files": [{"name": "scan.pdf", "data": "<base64>"}], "combine": false}` |
+| GET | `/api/inbox/ai-prompts` | Die gespeicherten Anweisungen für „KI fragen“ (für alle mit Posteingang) |
+| POST | `/api/inbox/{key}/ai` | KI nach Ordner, Titel, Datum und Bereich fragen, `{"prompt": "Standard"}`; freie `instructions` nur für Administratoren |
 | POST | `/api/inbox/{key}/file` | Ablegen, `{"area": "oliver", "folder": "…", "title": "…", "date": "2026-11-09", "tags": []}` |
 | POST | `/api/rescan` | Ordner jetzt neu einlesen |
+| GET | `/api/doppel` | Wahrscheinliche Duplikate im Archiv (gleiche Zahlen, je Bereich), Paare `a`/`b` mit `score`; `/api/status` nennt die Anzahl unter `duplikate` |
+| POST | `/api/doppel/kein-doppel` | Ein Paar ausblenden, `{"a": "<sha256>", "b": "<sha256>"}` |
 | GET | `/api/events` | Änderungen als Server-Sent Events, siehe unten |
 
 ### Liste und Suche: `GET /api/documents`

@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS derived (sha256 TEXT PRIMARY KEY, archived TEXT NOT N
 
 # file names a scanner or a mail program makes up – not worth keeping as a title
 _MEANINGLESS = re.compile(
-    r"^(?:(?:scan|img|image|dok|doc|document|dokument|file|datei|pdf|seite|page|untitled|unbenannt|"
+    r"^[\d\s_\-\.:()]*(?:(?:scan|img|image|dok|doc|document|dokument|file|datei|pdf|seite|page|untitled|unbenannt|"
     r"brother|canon|epson|hp|xerox|ricoh)[\s_\-]*)?[\d\s_\-\.:()]*$"
     r"|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
     re.IGNORECASE,
@@ -174,6 +174,7 @@ class InboxService:
         self.importplan = importplan
         self.reference: Index | None = None
         self.felder = None                # FelderStore: the AI's field values go along when filing
+        self.doppel = None                # Doppel: likely the same paper already in the archive
         # filed since the archive index was last scanned: sha256 -> archive path
         # (the index only learns about new archive files with its next scan)
         self._recent: dict[str, str] = {}
@@ -182,6 +183,11 @@ class InboxService:
         self._file_lock = threading.Lock()
         with self.connect() as con:
             con.executescript(SCHEMA)
+            # texts read before control characters were taken out (a few rows: done at each start)
+            from .textextract import strip_controls
+            for key, body in con.execute("SELECT key, body FROM items WHERE body IS NOT NULL AND body != ''").fetchall():
+                if strip_controls(body) != body:
+                    con.execute("UPDATE items SET body=?, sugg=NULL WHERE key=?", (strip_controls(body), key))
 
     def connect(self) -> sqlite3.Connection:
         con = sqlite3.connect(self.db_path, timeout=30)
@@ -331,7 +337,7 @@ class InboxService:
                 return "0"
         meta = self.index.meta()
         return "|".join([mtime(self.rules.path), mtime(self.importplan.path), mtime(self.folders.path),
-                         mtime(self.storage.path), "v2",
+                         mtime(self.storage.path), "v4",
                          str(meta["total"]), str(meta["last_scan"])])
 
     def _context(self) -> dict:
@@ -439,6 +445,10 @@ class InboxService:
             path = self._recent[row["sha256"]]
             parts = path.split("/")
             duplicate = {"path": path, "area": parts[0], "folder": "/".join(parts[1:-1]), "sha256": row["sha256"]}
+        # not the same file, but likely the same paper scanned again (same numbers), in the same area
+        similar = None
+        if not duplicate and area in ctx["areas"] and self.doppel is not None:
+            similar = self.doppel.similar(text, {area}, row["sha256"])
         return {
             "area": area if area in ctx["areas"] else "",
             "from_area": origin if origin in ctx["areas"] else "",
@@ -451,6 +461,7 @@ class InboxService:
             "candidates": candidates[:6],
             "conflict": conflict,
             "duplicate": duplicate,
+            "similar": similar,
             "felder": (ai or {}).get("felder") or None,
         }
 
@@ -565,12 +576,14 @@ class InboxService:
 
     # ------------------------------------------------------------------- AI
 
-    def ask_ai(self, key: str, ai, instructions: str | None = None, prompt_name: str | None = None) -> dict:
+    def ask_ai(self, key: str, ai, instructions: str | None = None, prompt_name: str | None = None,
+               areas: set[str] | None = None) -> dict:
         """Ask the AI for folder, title and date.
 
         The task text is ``instructions`` if given, else the named instruction
         ``prompt_name`` from the settings, else the default one; the answer format is
-        always appended so an edit cannot break parsing.
+        always appended so an edit cannot break parsing. ``areas`` (a non-admin's own)
+        limits the areas the AI may choose from; ``None`` offers all.
         """
         with self.connect() as con:
             row = con.execute("SELECT * FROM items WHERE key=?", (key,)).fetchone()
@@ -592,7 +605,8 @@ class InboxService:
             card = book.folders.get(f)
             lines.append(f"- {f}" + (f": {card.description}" if card and card.description else ""))
         labels = self.storage.load().area_labels
-        whose = "\n".join(f"- {a}" + (f": {labels[a]}" if labels.get(a) else "") for a in sorted(ctx["areas"]))
+        offered = ctx["areas"] if areas is None else ctx["areas"] & set(areas)
+        whose = "\n".join(f"- {a}" + (f": {labels[a]}" if labels.get(a) else "") for a in sorted(offered))
         prompt = (f"File name: {row['name']}\n\nAreas of the archive:\n{whose}\n\n"
                   "Folders of the archive:\n" + "\n".join(lines[:600]) +
                   f"\n\n--- Document text (start) ---\n{row['body'][:AI_TEXT_CHARS]}")
@@ -606,7 +620,7 @@ class InboxService:
             "title": clean_title(str(answer.get("title") or "")),
             "date": str(answer.get("date") or "") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(answer.get("date") or "")) else "",
             "reason": str(answer.get("reason") or "")[:300],
-            "area": said if (said := str(answer.get("area") or "").strip()) in ctx["areas"] else "",
+            "area": said if (said := str(answer.get("area") or "").strip()) in offered else "",
             "felder": parse_felder(answer.get("felder")),
             "model": completion.model, "cost": round(completion.cost, 5),
         }
@@ -615,7 +629,8 @@ class InboxService:
         return result
 
     def auto_ai(self, ai, limit: int = 20) -> int:
-        """Ask the AI for items where neither a rule nor the inbox folder helps."""
+        """Ask the AI for items where neither a rule nor the inbox folder helps, or where they
+        name the folder but nothing gives a title (a scanner's file name says nothing)."""
         config = ai.load()
         if not (config.enabled and config.inbox_auto):
             return 0
@@ -627,7 +642,8 @@ class InboxService:
         for row in rows:
             if done >= limit:
                 break
-            if json.loads(row["sugg"]).get("folder"):
+            sugg = json.loads(row["sugg"])
+            if sugg.get("folder") and sugg.get("title"):
                 continue
             try:
                 self.ask_ai(row["key"], ai)
@@ -865,7 +881,7 @@ class InboxService:
         filed, failed = 0, []
         for item in self.items():
             s = item["suggestion"] or {}
-            if s.get("duplicate") or not s.get("area") or not s.get("folder"):
+            if s.get("duplicate") or s.get("similar") or not s.get("area") or not s.get("folder"):
                 continue
             if mode == "agree" and s.get("source", "").split("+")[:2] != ["rule", "folder"]:
                 continue

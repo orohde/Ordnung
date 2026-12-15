@@ -52,8 +52,20 @@ def _ocr_image_bytes(data: bytes, lang: str, timeout: int = 180) -> str:
     return result.stdout.decode("utf-8", "replace")
 
 
+# Some PDFs (DKB statements, for one) mark where a word may be hyphenated with a control
+# character (U+0002) instead of the soft hyphen U+00AD. Both vanish; other control characters
+# become a space. They showed as boxes, broke words for the search and clash with the
+# search's own highlight markers (U+0002/U+0003).
+_HYPHEN_MARKS = re.compile("[\x02\u00ad]")
+_CONTROLS = re.compile("[\x00-\x08\x0b\x0e-\x1f\x7f-\x9f]")
+
+
+def strip_controls(text: str) -> str:
+    return _CONTROLS.sub(" ", _HYPHEN_MARKS.sub("", text))
+
+
 def _clean(text: str) -> str:
-    text = text.replace("\x00", " ")
+    text = strip_controls(text)
     text = re.sub(r"[ \t\r\f\v]+", " ", text)
     text = re.sub(r"\n\s*\n+", "\n\n", text)
     return text.strip()[:MAX_TEXT_CHARS]
