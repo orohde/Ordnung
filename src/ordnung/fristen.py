@@ -1,7 +1,7 @@
 """Fristen and Verträge: what the fields say about dates to keep, per household.
 
-A *Haushalt* is a group of areas that belong together ("Oliver & Hanna": oliver, hanna,
-gemeinsam; "Mama": christiane). Households are kept in ``haushalte.json``; an area that is in
+A *Haushalt* is a group of areas that belong together ("Max & Lena": oliver, lena,
+gemeinsam; "Mama": ingrid). Households are kept in ``haushalte.json``; an area that is in
 none forms a group of its own. Everybody only ever sees the areas they may read.
 
 From the fields (felder.json) come
@@ -207,7 +207,7 @@ def contracts(docs: list[dict], felder: dict, today: _dt.date) -> list[dict]:
         if record.get("vorlage") != "vertrag":
             continue
         werte = record.get("werte", {})
-        # one contract filed in two areas of a household (Hanna's and the shared one) counts once
+        # one contract filed in two areas of a household (Lena's and the shared one) counts once
         number = (werte.get("vertragsnummer") or "").replace(" ", "").casefold()
         key = ("nr", number) if number else ("ordner", d["area"], d["folder"])
         if key not in best or (d.get("date") or "") > (best[key]["doc"].get("date") or ""):

@@ -9,7 +9,8 @@ creates ``archiv/`` (documents), ``eingang/`` (a scanner inbox with new post) an
     ORDNUNG_ADMIN_USER=demo ORDNUNG_ADMIN_PASSWORD=demo1234 python -m ordnung
 
 and afterwards run ``python tools/demo/make_demo.py /tmp/ordnung-demo --lang de --setup http://localhost:8000``
-once to add areas, a second account, tags, collections and rules through the API.
+once to add areas, a second account, tags, collections, rules and an (invented) sign-in provider
+through the API.
 
 Everything is invented: the "Muster" family, every company, every address and number.
 The senders use the reserved top-level domain ``.test``.
@@ -288,6 +289,12 @@ def setup(root: Path, lang: str, base: str, user: str, password: str) -> None:
     for title, tag in extra.items():
         if title in by_subject:
             call("POST", "tags/change", {"ids": [by_subject[title]], "add": [tag]})
+    # sign-in through Pocket ID (OpenID Connect) – an invented provider, only so the sign-in page shows its
+    # button and the settings show a filled-in section; nobody is ever asked
+    call("PUT", "security", {"oidc_enabled": True, "oidc_issuer": "https://id.example.org",
+                             "oidc_client_id": "3f6c1a2e-8b4d-4c7a-9e21-5d0b7f9a1c34",
+                             "oidc_client_secret": "demo-secret-not-real", "oidc_name": "Pocket ID",
+                             "oidc_auto_create": False})
     # rules learned from the archive (no AI involved)
     try:
         call("POST", "rules/generate")

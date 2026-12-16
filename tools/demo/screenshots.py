@@ -48,7 +48,12 @@ async def shoot(base: str, lang: str, out: Path, signature: Path | None, only: s
             await page.screenshot(path=str(out / f"{name}.png"))
             print("  ", name)
 
+        # 9 the start page (the app opens there): waiting post with suggestions, newest documents
+        await page.evaluate("location.hash = '#/start'")
+        await snap("09-startseite", 2500)
         # 1 archive with tree, list and preview
+        await page.evaluate("location.hash = '#/'")
+        await page.wait_for_timeout(1200)
         await page.evaluate("""async (title) => {
             setAllOpen(true); selectFolder('');
             const d = await api('documents?recursive=true&q=' + encodeURIComponent(title));
@@ -99,7 +104,36 @@ async def shoot(base: str, lang: str, out: Path, signature: Path | None, only: s
         await page.wait_for_timeout(1500)
         await page.evaluate("document.querySelector('#st-trash-days').closest('.set-row').scrollIntoView({block: 'start'})")
         await snap("07-bereiche", 800)
+        # 10 settings: sign-in through Pocket ID (an invented provider, see make_demo.py)
+        await page.evaluate("location.hash = '#/einstellungen/sicherheit'")
+        await page.wait_for_timeout(1500)
+        await page.evaluate("""() => {
+            const cb = document.querySelector('#oidc-callback');
+            if (cb) cb.value = 'https://ordnung.example.org/api/oidc/callback';
+            document.querySelector('#oidc-on').closest('.card, form, section').querySelector('h4[data-i18n="oidc.title"]')
+              .scrollIntoView({block: 'start'});
+            window.scrollBy(0, -16);
+        }""")
+        await snap("10-pocketid-einstellungen", 800)
         await ctx.close()
+
+        # 11 the sign-in page with the second button
+        if not only or "11-pocketid-anmeldung" in only:
+            guest = await browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=2,
+                                              color_scheme="dark", locale=lang)
+            page = await guest.new_page()
+            await page.goto(base)
+            await page.evaluate("""(lang) => {
+                localStorage.setItem('ordnung.theme', JSON.stringify('dark'));
+                localStorage.setItem('ordnung.lang', JSON.stringify(lang));
+            }""", lang)
+            await page.reload()
+            await page.wait_for_timeout(1800)
+            await page.evaluate("document.activeElement && document.activeElement.blur()")   # the focused field draws no frame
+            await page.wait_for_timeout(300)
+            await page.screenshot(path=str(out / "11-pocketid-anmeldung.png"))
+            print("   11-pocketid-anmeldung")
+            await guest.close()
 
         if only and not only & {"08-handy", "09-handy-baum"}:
             await browser.close()
@@ -117,6 +151,8 @@ async def shoot(base: str, lang: str, out: Path, signature: Path | None, only: s
         }""", [USER, PASSWORD, lang])
         await page.reload()
         await page.wait_for_timeout(2000)
+        await page.evaluate("location.hash = '#/'")
+        await page.wait_for_timeout(1000)
         await page.evaluate("selectFolder('')")
         await page.wait_for_timeout(1200)
         await page.screenshot(path=str(out / "08-handy.png"))

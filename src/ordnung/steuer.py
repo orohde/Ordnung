@@ -1,6 +1,6 @@
 """Steuer-Sammlung: tax-relevant documents gathered per year and tax case.
 
-A *Steuerfall* is one tax return ("Oliver & Hanna", "Mama"). It draws on one or
+A *Steuerfall* is one tax return ("Max & Lena", "Mama"). It draws on one or
 more areas and owns one Mappe per year ("Steuer 2026 · Mama"), which belongs to
 the case's own area – so only those who may read that area see it.
 

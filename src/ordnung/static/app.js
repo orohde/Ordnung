@@ -10,6 +10,7 @@ const I18N = {
     'search.placeholder': 'Suchen …', 'list.recursive': 'mit Unterordnern',
     'list.empty': 'Keine Dokumente.', 'list.more': 'Mehr laden',
     'col.date': 'Datum', 'col.title': 'Titel', 'col.area': 'Bereich', 'sort.by': 'Nach {col} sortieren', 'home.tip': 'Zur Startansicht: alle Ordner, ohne Suche und Filter',
+    'sh.ph': 'Suchen – Titel, Text, #Tag oder Feld:Wert …', 'sh.go': 'Los', 'sh.wait': '{n} Briefe warten.', 'sh.wait1': 'Ein Brief wartet.', 'sh.placed.all': 'Für alle steht schon ein Platz bereit.', 'sh.placed': 'Für {n} steht schon ein Platz bereit.', 'sh.claim.look': 'Magst du einmal draufschauen?', 'sh.done': 'Alles abgelegt.', 'sh.claim': 'Was suchst du?', 'sh.morning': 'Guten Morgen, {name}.', 'sh.day': 'Hallo, {name}.', 'sh.evening': 'Guten Abend, {name}.', 'sh.hello': 'Hallo.', 'sh.docs': 'Dokumente', 'sh.inbox': 'im Posteingang', 'sh.dupes': 'mögliche Duplikate', 'sh.newest': 'Neueste Dokumente', 'sh.all': 'Alle Dokumente →', 'sh.none': 'Noch keine Dokumente.', 'sh.areas': 'Ablage', 'sh.area.n': '{n} Dokumente', 'sh.inbox.all': 'alle {n} →', 'sh.sugg': 'Vorschlag: {place}', 'sh.look': 'Ansehen',
     'sort.best': 'Beste Treffer zuerst', 'sort.best.tip': 'Suchergebnisse nach Übereinstimmung statt nach Datum ordnen – Treffer im Titel stehen oben',
     'pv.open': 'Öffnen', 'pv.download': 'Herunterladen',
     'dav.title': 'Upload vom Telefon (WebDAV)', 'dav.hint': 'Ein Kurzbefehl auf dem iPhone, eine WebDAV-App oder der Finder legt Dateien in den Posteingang. Die Tür nimmt nur an: Sie zeigt nichts, was im Eingang liegt, und kann nichts lesen, ändern oder löschen. Ein Upload-Schlüssel öffnet nur diese Tür, nicht die API; einer pro Person reicht für alle ihre Geräte. Fotos werden wie beim Hochladen zu PDFs.',
@@ -43,7 +44,7 @@ const I18N = {
     'stx.add': '+ Steuerfall', 'stx.ki': 'KI sucht zusätzlich nach Belegen',
     'stx.ki.hint': 'Nur wenn die KI unter „KI“ eingeschaltet ist. Sie sieht nur Dokumente, die keine Regel vorgeschlagen hat, jedes einmal.',
     'stx.closed': 'Erledigte Jahre', 'stx.closed.none': 'Noch kein Jahr abgeschlossen.', 'stx.reopen': 'Zurückholen',
-    'stx.name': 'Name', 'stx.name.ph': 'z. B. Oliver & Hanna', 'stx.areas': 'Sammelt aus', 'stx.owner': 'Mappe gehört zu',
+    'stx.name': 'Name', 'stx.name.ph': 'z. B. Max & Lena', 'stx.areas': 'Sammelt aus', 'stx.owner': 'Mappe gehört zu',
     'stx.remove': 'Entfernen', 'stx.addyear': 'Jahr hinzufügen', 'stx.addyear.btn': 'Anlegen',
     'stx.addyear.open': 'Offen: {years}', 'stx.addyear.ok': 'Mappe „{name}“ angelegt.',
     'stx.saved': 'Gespeichert.', 'stx.closed.line': '{year} · {name}: {n} Dokument(e), erledigt am {date}',
@@ -60,7 +61,7 @@ const I18N = {
     'tr.rule0': 'Der Papierkorb wird nie automatisch geleert (einstellbar unter Einstellungen → Ablage).',
     'tr.left': 'noch {n} Tag(e)', 'tr.today': 'wird heute entfernt',
     'dp.short': 'Duplikate', 'dp.title': 'Mögliche Duplikate',
-    'dp.intro': 'Dokumente, die wahrscheinlich dasselbe Blatt sind (zweimal eingescannt): Fast alle Zahlen darauf – Beträge, Daten, Nummern – stimmen überein. Verglichen wird nur innerhalb eines Bereichs. Gelöschtes landet im Papierkorb.',
+    'dp.intro': 'Dokumente, die wahrscheinlich dasselbe Blatt sind (zweimal eingescannt): Fast alle Zahlen darauf – Beträge, Daten, Nummern – stimmen überein. Verglichen wird nur innerhalb eines Bereichs, PDFs und Bilder untereinander, Word-Dateien nur mit Word-Dateien. Gelöschtes landet im Papierkorb.',
     'dp.empty': 'Keine möglichen Duplikate gefunden.', 'dp.same': '{n} % gleiche Zahlen', 'dp.samefile': 'identische Datei',
     'dp.keep': 'Kein Duplikat', 'dp.back': '← Liste', 'dp.sync': 'gemeinsam scrollen',
     'dp.summary': '{both} von {all} Zahlen gleich · nur links: {a} · nur rechts: {b}', 'dp.trash': 'Löschen', 'dp.trashed': '„{title}“ liegt im Papierkorb.', 'dp.loading': 'Suche läuft …', 'dp.nopreview': 'Für diese Dateiart gibt es hier keine Vorschau. Der Text steht oben, „Ansehen“ öffnet die Datei.', 'dp.gone': 'Dieses Dokument ist nicht mehr im Archiv, etwa schon gelöscht. Die Liste wird neu geladen.',
@@ -439,6 +440,39 @@ const I18N = {
     "sec.url": "Topic-Adresse",
     "sec.token": "Zugangs-Token",
     "sec.token.set": "gespeichert – leer lassen = unverändert",
+    "login.or": "oder",
+    "login.oidc": "Mit {name} anmelden",
+    "login.oidc.unreachable": "{name} antwortet gerade nicht. Melde dich bitte hier mit Benutzer und Passwort an.",
+    "login.oidc.noaccount": "Für dich gibt es hier noch kein Konto. Bitte wende dich an den Admin.",
+    "login.oidc.denied": "Die Anmeldung bei {name} wurde abgebrochen.",
+    "login.oidc.expired": "Die Anmeldung hat zu lange gedauert. Bitte noch einmal versuchen.",
+    "login.oidc.failed": "Die Anmeldung über {name} hat nicht geklappt. Bitte noch einmal versuchen.",
+    "oidc.title": "Anmeldung über Pocket ID",
+    "oidc.intro": "Statt Benutzer und Passwort meldet man sich mit dem Passkey bei Pocket ID (oder einem anderen OpenID-Connect-Anbieter) an. Benutzer und Passwort bleiben immer möglich – so kommt man auch hinein, wenn der Anbieter einmal ausfällt.",
+    "oidc.on": "Einschalten",
+    "oidc.on.hint": "Die Anmeldeseite zeigt dann einen zweiten Knopf.",
+    "oidc.issuer": "Adresse des Anbieters",
+    "oidc.client": "Client-ID",
+    "oidc.secret": "Client-Secret",
+    "oidc.callback": "Rücksprungadresse",
+    "oidc.copy": "Kopieren",
+    "oidc.copied": "Kopiert.",
+    "oidc.callback.hint": "So beim Anbieter eintragen (in Pocket ID: Callback-URL des Clients).",
+    "oidc.name": "Text auf dem Knopf",
+    "oidc.name.hint": "„Mit … anmelden“.",
+    "oidc.create": "Neue Konten anlegen",
+    "oidc.create.hint": "Wer sich zum ersten Mal über den Anbieter anmeldet, bekommt ein einfaches Konto ohne Administratorrechte. Ein Konto mit gleichem Benutzernamen wird verknüpft. Aus: nur vorhandene Konten.",
+    "oidc.linked": "Verknüpft: {names}",
+    "oidc.linked.none": "Noch kein Konto verknüpft – das passiert bei der ersten Anmeldung über den Anbieter.",
+    "oidc.test": "Verbindung prüfen",
+    "oidc.test.ok": "Der Anbieter antwortet ({issuer}).",
+    "err.provider address must start with https://": "Die Adresse des Anbieters muss mit https:// beginnen.",
+    "err.provider address, client ID and secret are needed first": "Zum Einschalten braucht es Adresse, Client-ID und Secret.",
+    "err.provider unreachable": "Der Anbieter antwortet nicht.",
+    "err.provider refused": "Der Anbieter hat die Anfrage abgelehnt.",
+    "err.issuer mismatch": "Unter dieser Adresse antwortet kein passender Anbieter.",
+    "err.no provider address": "Bitte zuerst die Adresse des Anbieters eintragen.",
+    "usr.oidc": "Pocket ID",
     "sec.when": "Melden bei",
     "sec.n.ext": "jeder Anmeldung von außen",
     "sec.n.lock": "gesperrtem Konto nach Fehlversuchen",
@@ -538,6 +572,7 @@ const I18N = {
     'search.placeholder': 'Search …', 'list.recursive': 'include subfolders',
     'list.empty': 'No documents.', 'list.more': 'Load more',
     'col.date': 'Date', 'col.title': 'Title', 'col.area': 'Area', 'sort.by': 'Sort by {col}', 'home.tip': 'Back to the start: all folders, no search or filter',
+    'sh.ph': 'Search – title, text, #tag or field:value …', 'sh.go': 'Go', 'sh.wait': '{n} letters waiting.', 'sh.wait1': 'One letter waiting.', 'sh.placed.all': 'Each one already has a place.', 'sh.placed': '{n} already have a place.', 'sh.claim.look': 'Care to take a look?', 'sh.done': 'All filed.', 'sh.claim': 'What are you looking for?', 'sh.morning': 'Good morning, {name}.', 'sh.day': 'Hello, {name}.', 'sh.evening': 'Good evening, {name}.', 'sh.hello': 'Hello.', 'sh.docs': 'documents', 'sh.inbox': 'in the inbox', 'sh.dupes': 'possible duplicates', 'sh.newest': 'Newest documents', 'sh.all': 'All documents →', 'sh.none': 'No documents yet.', 'sh.areas': 'Archive', 'sh.area.n': '{n} documents', 'sh.inbox.all': 'all {n} →', 'sh.sugg': 'Suggested: {place}', 'sh.look': 'Open',
     'sort.best': 'Best matches first', 'sort.best.tip': 'Order search results by match instead of date – hits in the title come first',
     'pv.open': 'Open', 'pv.download': 'Download',
     'dav.title': 'Upload from the phone (WebDAV)', 'dav.hint': 'An iPhone shortcut, a WebDAV app or the Finder puts files into the inbox. The door only takes things in: it shows nothing of what waits in the inbox and can read, change or delete nothing. An upload key opens only this door, not the API; one per person covers all their devices. Photos become PDFs as with the upload button.',
@@ -571,7 +606,7 @@ const I18N = {
     'stx.add': '+ Tax case', 'stx.ki': 'AI looks for further receipts',
     'stx.ki.hint': 'Only when the AI is switched on under “AI”. It only sees documents no rule proposed, each once.',
     'stx.closed': 'Finished years', 'stx.closed.none': 'No year finished yet.', 'stx.reopen': 'Bring back',
-    'stx.name': 'Name', 'stx.name.ph': 'e.g. Oliver & Hanna', 'stx.areas': 'Collects from', 'stx.owner': 'Collection belongs to',
+    'stx.name': 'Name', 'stx.name.ph': 'e.g. Max & Lena', 'stx.areas': 'Collects from', 'stx.owner': 'Collection belongs to',
     'stx.remove': 'Remove', 'stx.addyear': 'Add year', 'stx.addyear.btn': 'Add',
     'stx.addyear.open': 'Open: {years}', 'stx.addyear.ok': 'Collection “{name}” created.',
     'stx.saved': 'Saved.', 'stx.closed.line': '{year} · {name}: {n} document(s), finished on {date}',
@@ -588,7 +623,7 @@ const I18N = {
     'tr.rule0': 'The trash is never emptied automatically (Settings → Storage).',
     'tr.left': '{n} day(s) left', 'tr.today': 'removed today',
     'dp.short': 'Duplicates', 'dp.title': 'Possible duplicates',
-    'dp.intro': 'Documents that are probably the same page scanned twice: nearly all numbers on them – amounts, dates, reference numbers – match. Only documents of the same area are compared. Deleted ones go to the trash.',
+    'dp.intro': 'Documents that are probably the same page scanned twice: nearly all numbers on them – amounts, dates, reference numbers – match. Only documents of the same area are compared, PDFs and pictures with each other, Word files only with Word files. Deleted ones go to the trash.',
     'dp.empty': 'No possible duplicates found.', 'dp.same': '{n} % matching numbers', 'dp.samefile': 'identical file',
     'dp.keep': 'Not a duplicate', 'dp.back': '← List', 'dp.sync': 'scroll together',
     'dp.summary': '{both} of {all} numbers match · only left: {a} · only right: {b}', 'dp.trash': 'Delete', 'dp.trashed': '“{title}” is in the trash.', 'dp.loading': 'Searching …', 'dp.nopreview': 'There is no preview for this kind of file here. The text is above; “View” opens the file.', 'dp.gone': 'This document is no longer in the archive, perhaps deleted already. The list is reloaded.',
@@ -966,6 +1001,39 @@ const I18N = {
     "sec.url": "Topic address",
     "sec.token": "Access token",
     "sec.token.set": "saved – leave empty = unchanged",
+    "login.or": "or",
+    "login.oidc": "Sign in with {name}",
+    "login.oidc.unreachable": "{name} is not answering right now. Please sign in here with user and password.",
+    "login.oidc.noaccount": "There is no account for you here yet. Please ask the administrator.",
+    "login.oidc.denied": "Signing in with {name} was cancelled.",
+    "login.oidc.expired": "Signing in took too long. Please try again.",
+    "login.oidc.failed": "Signing in with {name} did not work. Please try again.",
+    "oidc.title": "Sign-in through Pocket ID",
+    "oidc.intro": "Instead of user and password, people sign in with their passkey at Pocket ID (or another OpenID Connect provider). User and password always keep working – so you get in even when the provider is down.",
+    "oidc.on": "Turn on",
+    "oidc.on.hint": "The sign-in page then shows a second button.",
+    "oidc.issuer": "Provider address",
+    "oidc.client": "Client ID",
+    "oidc.secret": "Client secret",
+    "oidc.callback": "Callback address",
+    "oidc.copy": "Copy",
+    "oidc.copied": "Copied.",
+    "oidc.callback.hint": "Enter this at the provider (in Pocket ID: the client's callback URL).",
+    "oidc.name": "Text on the button",
+    "oidc.name.hint": "“Sign in with …”.",
+    "oidc.create": "Create new accounts",
+    "oidc.create.hint": "Someone signing in through the provider for the first time gets a plain account without administrator rights. An account with the same user name is linked. Off: existing accounts only.",
+    "oidc.linked": "Linked: {names}",
+    "oidc.linked.none": "No account linked yet – that happens at the first sign-in through the provider.",
+    "oidc.test": "Check connection",
+    "oidc.test.ok": "The provider answers ({issuer}).",
+    "err.provider address must start with https://": "The provider address must start with https://.",
+    "err.provider address, client ID and secret are needed first": "Turning it on needs address, client ID and secret.",
+    "err.provider unreachable": "The provider does not answer.",
+    "err.provider refused": "The provider refused the request.",
+    "err.issuer mismatch": "No matching provider answers at this address.",
+    "err.no provider address": "Please enter the provider address first.",
+    "usr.oidc": "Pocket ID",
     "sec.when": "Notify on",
     "sec.n.ext": "every sign-in from outside",
     "sec.n.lock": "an account locked after failed attempts",
@@ -1211,6 +1279,7 @@ function applyTheme(theme) {
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   $('theme-dark').disabled = !dark;
   $('theme-light').disabled = dark;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';   // look.css
   $('btn-theme').textContent = { system: '◐', light: '☀', dark: '☾' }[theme];
 }
 let theme = store.get('theme', 'system');
@@ -1226,6 +1295,14 @@ async function showLogin() {
   try { setup = await (await fetch('api/setup')).json(); } catch { /* keep the sign-in */ }
   $('login-form').hidden = setup.needed;
   $('setup-form').hidden = !setup.needed;
+  $('login-oidc').hidden = !setup.provider;
+  if (setup.provider) $('login-oidc-btn').textContent = t('login.oidc', { name: setup.provider });
+  const reason = new URLSearchParams(location.search).get('oidc');
+  if (reason) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    $('login-error').textContent = t('login.oidc.' + reason, { name: setup.provider || 'Pocket ID' });
+    $('login-error').hidden = false;
+  }
   if (setup.needed && !setup.home) {
     $('setup-error').textContent = t('setup.outside');
     $('setup-error').hidden = false;
@@ -1250,6 +1327,7 @@ async function showApp() {
   if (!State.active.size) State.active = new Set(areas.map(a => a.name));
   $('chk-recursive').checked = State.recursive;
   renderChips();
+  if (!location.hash || location.hash === '#') history.replaceState(null, '', '#/start');
   route();
   await loadOpen();
   await Promise.all([loadTree(), loadDocs(), loadStatus(), loadTags()]);
@@ -1306,6 +1384,7 @@ const Live = {
       }
       if (topics.has('docs') || topics.has('inbox')) loadStatus();
       if (topics.has('inbox') && !$('inboxpage').hidden) loadInbox();
+      if ((topics.has('docs') || topics.has('inbox')) && !$('startpage').hidden) loadStart();
     } catch { /* the next change tries again */ }
   },
 };
@@ -1474,11 +1553,11 @@ function setAllOpen(open) {
 
 // logo and name: back to the archive, all folders, no search, filter or preview
 function goHome() {
-  if (location.hash && location.hash !== '#/') location.hash = '#/';
   closePreview();
   State.best = false;
   $('chk-best').checked = false;
   selectFolder('');
+  if (location.hash !== '#/start') location.hash = '#/start'; else loadStart();
 }
 
 function selectFolder(path) {
@@ -2126,6 +2205,7 @@ async function loadStatus() {
     if (s.inbox) { badge.hidden = !s.inbox.new; badge.textContent = s.inbox.new; }
     $('dp-badge').hidden = !s.duplikate;            // null while the first search still runs
     $('dp-badge').textContent = s.duplikate || '';
+    if (!$('startpage').hidden) paintHero();
     if (s.scanning && !s.last_scan) statusTimer = setTimeout(async () => { await loadStatus(); await showApp(); }, 3000);
     else statusTimer = setTimeout(loadStatus, texts ? 15000 : 60000);
   } catch { /* shown elsewhere */ }
@@ -2151,6 +2231,12 @@ function route() {
   const ib = writesAny() && /^#\/eingang/.test(location.hash);
   const trash = /^#\/papierkorb/.test(location.hash);
   const doppel = /^#\/(duplikate|doppel)/.test(location.hash);
+  const start = /^#\/start/.test(location.hash);
+  $('startpage').hidden = !start;
+  $('btn-inbox').classList.toggle('is-active', ib);
+  $('btn-dupes').classList.toggle('is-active', doppel);
+  $('btn-import').classList.toggle('is-active', !!imp);
+  $('btn-rules').classList.toggle('is-active', !!r);
   $('trashpage').hidden = !trash;
   $('doppelpage').hidden = !doppel;
   const inSettings = !!m;
@@ -2158,11 +2244,12 @@ function route() {
   $('rules').hidden = !r;
   $('importpage').hidden = !imp;
   $('inboxpage').hidden = !ib;
-  const other = inSettings || !!r || imp || ib || trash || doppel;
+  const other = inSettings || !!r || imp || ib || trash || doppel || start;
   $('archive-toolbar').hidden = other;
   $('archive-layout').hidden = other;
   if (!ib) clearTimeout(Inb.timer);
   if (ib) { openInbox(); return; }
+  if (start) { loadStart(); return; }
   if (trash) { loadTrash(); return; }
   if (doppel) { loadDoppel(); return; }
   if (r) { openRules(r[1] ? decodeURIComponent(r[1]) : ''); return; }
@@ -2250,7 +2337,7 @@ async function loadUsers() {
       `<td class="fd-table__cell"><div class="doc-title">${esc(u.display_name || u.name)}</div><div class="doc-folder">${esc(u.name)}</div></td>` +
       `<td class="fd-table__cell"><span class="role-badge">${t(u.is_admin ? 'usr.adminrole' : 'usr.userrole')}</span></td>` +
       `<td class="fd-table__cell">${esc(areas)}</td>` +
-      `<td class="fd-table__cell"><span class="mfa-badge${u.totp ? '' : ' is-off'}">${t(u.totp ? 'usr.mfa.on' : 'usr.mfa.off')}</span></td>` +
+      `<td class="fd-table__cell"><span class="mfa-badge${u.totp ? '' : ' is-off'}">${t(u.totp ? 'usr.mfa.on' : 'usr.mfa.off')}</span>${u.oidc ? ` <span class="mfa-badge">${t('usr.oidc')}</span>` : ''}</td>` +
       `<td class="fd-table__cell usr-actions">` +
       `<button class="fd-button fd-button--transparent" data-act="edit">${t('btn.edit')}</button>` +
       (u.name === State.me.name ? '' : `<button class="fd-button fd-button--transparent fd-button--negative" data-act="del">${t('btn.delete')}</button>`) +
@@ -2552,6 +2639,18 @@ async function loadSecurity() {
   $('sec-n-ext').checked = security.notify_external_login;
   $('sec-n-lock').checked = security.notify_lockout;
   $('sec-n-2fa').checked = security.notify_2fa_changes;
+  $('oidc-on').checked = security.oidc_enabled;
+  $('oidc-issuer').value = security.oidc_issuer;
+  $('oidc-client').value = security.oidc_client_id;
+  $('oidc-secret').value = '';
+  $('oidc-secret').placeholder = security.has_oidc_secret ? t('sec.token.set') : '';
+  $('oidc-clear-secret').hidden = !security.has_oidc_secret;
+  $('oidc-callback').value = security.oidc_callback;
+  $('oidc-name').value = security.oidc_name;
+  $('oidc-create').checked = security.oidc_auto_create;
+  $('oidc-linked').textContent = security.oidc_linked.length
+    ? t('oidc.linked', { names: security.oidc_linked.join(', ') }) : t('oidc.linked.none');
+  $('oidc-msg').textContent = '';
   const without = security.without_2fa;
   $('sec-without').hidden = !without.length;
   $('sec-without').textContent = t('sec.without', { names: without.join(', ') });
@@ -2567,9 +2666,15 @@ async function saveSecurity(extra = {}) {
     notify_external_login: $('sec-n-ext').checked,
     notify_lockout: $('sec-n-lock').checked,
     notify_2fa_changes: $('sec-n-2fa').checked,
+    oidc_enabled: $('oidc-on').checked,
+    oidc_issuer: $('oidc-issuer').value.trim(),
+    oidc_client_id: $('oidc-client').value.trim(),
+    oidc_name: $('oidc-name').value.trim() || 'Pocket ID',
+    oidc_auto_create: $('oidc-create').checked,
     ...extra,
   };
   if ($('sec-token').value.trim()) body.ntfy_token = $('sec-token').value.trim();
+  if ($('oidc-secret').value.trim()) body.oidc_client_secret = $('oidc-secret').value.trim();
   await api('security', { method: 'PUT', body: JSON.stringify(body) });
   await loadSecurity();
 }
@@ -2578,10 +2683,28 @@ function initSecurity() {
   $('sec-form').addEventListener('submit', async ev => {
     ev.preventDefault();
     try { await saveSecurity(); setMsg($('sec-msg'), t('sec.saved'), true); }
-    catch (e) { setMsg($('sec-msg'), errText(e), false); }
+    catch (e) {
+      // say it where it happened; a refused switch goes back to how it is saved
+      const box = /provider/.test(e.message) ? $('oidc-msg') : $('sec-msg');
+      if (/provider/.test(e.message)) $('oidc-on').checked = security.oidc_enabled;
+      setMsg(box, errText(e), false);
+    }
   });
   $('sec-clear-token').addEventListener('click', async () => {
     try { await saveSecurity({ clear_ntfy_token: true }); } catch (e) { setMsg($('sec-msg'), errText(e), false); }
+  });
+  $('oidc-clear-secret').addEventListener('click', async () => {
+    try { await saveSecurity({ clear_oidc_secret: true, oidc_enabled: false }); } catch (e) { setMsg($('oidc-msg'), errText(e), false); }
+  });
+  $('oidc-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('oidc-callback').value); setMsg($('oidc-msg'), t('oidc.copied'), true); }
+    catch { $('oidc-callback').select(); }
+  });
+  $('oidc-test').addEventListener('click', async () => {
+    try {
+      const r = await api('security/oidc/test', { method: 'POST' });
+      setMsg($('oidc-msg'), t('oidc.test.ok', { issuer: r.issuer }), true);
+    } catch (e) { setMsg($('oidc-msg'), errText(e), false); }
   });
   $('sec-test').addEventListener('click', async () => {
     try {
@@ -3428,6 +3551,130 @@ function importRow(r) {
 
 const Inb = { data: null, key: null, shown: null, dirty: false, timer: null };
 
+// ---------------------------------------------------------------- start page
+// The coloured head (date, what waits, one search field, a few numbers), the post in the inbox with
+// the place Ordnung! suggests for it, the newest documents and one tile per area.
+
+const Start = { token: 0, inbox: null };
+
+async function loadStart() {
+  const token = ++Start.token;
+  document.title = 'Ordnung!';
+  paintHero();
+  paintStartAreas();
+  let recent, inbox = null;
+  try {
+    [recent, inbox] = await Promise.all([
+      api('documents?recursive=true&limit=6&sort=date&desc=true&' + areaParam()),
+      writesAny() ? api('inbox?status=new').catch(() => null) : null,
+    ]);
+  } catch { return; }
+  if (token !== Start.token) return;
+  Start.inbox = inbox;
+  paintHero();
+  const list = $('start-recent');
+  list.innerHTML = '';
+  recent.items.forEach(doc => list.appendChild(startCard(doc)));
+  $('start-norecent').hidden = recent.items.length > 0;
+  const items = inbox ? inbox.items : [];
+  $('start-inboxsec').hidden = !items.length;
+  $('start-inboxall').textContent = t('sh.inbox.all', { n: items.length });
+  const box = $('start-inbox');
+  box.innerHTML = '';
+  for (const it of items.slice(0, 5)) {
+    const s = it.suggestion || {};
+    const row = document.createElement('a');
+    row.className = 'lk-row';
+    row.href = '#/eingang';
+    const where = !it.text ? t('ib.reading') : s.folder ? t('sh.sugg', { place: s.folder.replaceAll('/', ' › ') }) : t('ib.nosugg');
+    row.innerHTML = `<span class="lk-row__kind">${esc(it.ext || '')}</span>` +
+      `<span class="lk-row__m"><span class="lk-row__t">${esc(it.name)}</span><span class="lk-row__s">${esc(where)}</span></span>` +
+      `<span class="lk-row__go">${esc(t('sh.look'))}</span>`;
+    row.addEventListener('click', () => { Inb.key = it.key; });
+    box.appendChild(row);
+  }
+}
+
+function paintHero() {
+  const now = new Date();
+  $('sh-date').textContent = now.toLocaleDateString(LANG, { weekday: 'long', day: 'numeric', month: 'long' });
+  const s = State.status;
+  const waiting = s && s.inbox ? s.inbox.new : 0;
+  const name = State.me ? String(State.me.display_name || State.me.name || '').trim().split(/\s+/)[0] : '';
+  const h = now.getHours();
+  let title, claim;
+  if (writesAny() && waiting) {
+    title = t(waiting === 1 ? 'sh.wait1' : 'sh.wait', { n: waiting });
+    const placed = Start.inbox ? Start.inbox.items.filter(i => i.suggestion && i.suggestion.folder).length : 0;
+    claim = placed ? t(placed === waiting ? 'sh.placed.all' : 'sh.placed', { n: placed }) : t('sh.claim.look');
+  } else if (writesAny() && s && s.inbox) {
+    title = t('sh.done');
+    claim = t('sh.claim');
+  } else {
+    title = name ? t(h < 11 ? 'sh.morning' : h < 18 ? 'sh.day' : 'sh.evening', { name }) : t('sh.hello');
+    claim = t('sh.claim');
+  }
+  $('sh-title').textContent = title;
+  $('sh-claim').textContent = claim;
+  const fmt = n => Number(n).toLocaleString(LANG);
+  const stats = [];
+  if (s && s.total != null) stats.push(`<a class="lk-stat" href="#/"><b>${fmt(s.total)}</b>${esc(t('sh.docs'))}</a>`);
+  if (writesAny() && waiting) stats.push(`<a class="lk-stat" href="#/eingang"><b>${fmt(waiting)}</b>${esc(t('sh.inbox'))}</a>`);
+  if (s && s.duplikate) stats.push(`<a class="lk-stat" href="#/duplikate"><b>${fmt(s.duplikate)}</b>${esc(t('sh.dupes'))}</a>`);
+  $('sh-stats').innerHTML = stats.join('');
+}
+
+function startCard(doc) {
+  const card = document.createElement('div');
+  card.className = 'start-card';
+  card.style.setProperty('--stripe', areaColor(doc.area));
+  const place = [areaLabel(doc.area), ...(doc.folder ? doc.folder.split('/') : [])].join(' › ');
+  card.innerHTML =
+    `<a class="start-card__link" href="#/">` +
+      `<span class="start-card__title">${esc(doc.title)}</span>` +
+      `<span class="start-card__sub"><span class="area-dot" style="--dot:${areaColor(doc.area)}"></span>${esc(place)}</span>` +
+      (doc.date ? `<span class="start-card__when">${esc(formatDate(doc.date))}</span>` : '') +
+    `</a>`;
+  card.querySelector('a').addEventListener('click', ev => { ev.preventDefault(); location.hash = '#/'; openPreview(doc); });
+  return card;
+}
+
+// one tile per area: a click shows the archive of just that area
+function paintStartAreas() {
+  const box = $('start-areas');
+  box.innerHTML = '';
+  $('start-areasec').hidden = State.areas.length < 2;
+  for (const area of State.areas) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'lk-tile';
+    tile.style.setProperty('--tile', areaColor(area.name));
+    const label = areaLabel(area.name);
+    tile.innerHTML = `<span class="lk-tile__dot">${esc(label.slice(0, 1).toUpperCase())}</span>` +
+      `<span><b>${esc(label)}</b>` + (area.count != null ? `<small>${esc(t('sh.area.n', { n: Number(area.count).toLocaleString(LANG) }))}</small>` : '') + `</span>`;
+    tile.addEventListener('click', () => {
+      State.active = new Set([area.name]);
+      store.set('areas', [...State.active]);
+      renderChips();
+      loadTree();
+      location.hash = '#/';
+      selectFolder('');
+    });
+    box.appendChild(tile);
+  }
+}
+
+function heroSearch(ev) {
+  ev.preventDefault();
+  const q = $('sh-q').value.trim();
+  if (!q) return;
+  $('sh-q').value = '';
+  location.hash = '#/';
+  $('search').value = q;
+  State.query = q;
+  loadDocs();
+}
+
 const srcTags = src => (src || '').split('+').filter(Boolean)
   .map(x => `<span class="tag ${x === 'rule' ? 'info' : ''}">${esc(t('ib.src.' + x))}</span>`).join('');
 
@@ -3997,6 +4244,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   $('search').addEventListener('input', debounce(ev => {
     State.query = ev.target.value;
+    if (State.query.trim() && !$('startpage').hidden) location.hash = '#/';   // a search shows its hits in the list
     loadDocs();
   }, 250));
 
@@ -4008,6 +4256,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   $('btn-more').addEventListener('click', () => loadDocs(true));
   window.addEventListener('hashchange', route);
+  $('sh-form').addEventListener('submit', heroSearch);
   $('fo-starter').addEventListener('click', async () => {
     if (!confirm(t('fo.starter.q'))) return;
     const r = await api('folders/starter', { method: 'POST' });
@@ -5428,7 +5677,7 @@ function initUpload() {
 }
 
 // ------------------------------------------------------------ Steuer
-// A tax case ("Oliver & Hanna") has one Mappe per year. Proposals come from folders, words and the AI;
+// A tax case ("Max & Lena") has one Mappe per year. Proposals come from folders, words and the AI;
 // a person says yes or no. "Steuer erledigt" closes the year: the Mappe goes, it can come back.
 
 const Stx = { data: null, bereich: {}, current: null };

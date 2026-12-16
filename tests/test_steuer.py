@@ -42,7 +42,7 @@ def client(settings: Settings) -> TestClient:
 
 def setup_cases(c: TestClient):
     r = c.put("/api/steuer", json={"faelle": [
-        {"name": "Oliver & Hanna", "areas": ["gemeinsam", "oliver"]},
+        {"name": "Max & Lena", "areas": ["gemeinsam", "oliver"]},
         {"name": "Mama", "areas": ["mama"]},
     ], "ki": False})
     assert r.status_code == 200, r.text
@@ -89,7 +89,7 @@ def test_classify_no_false_hits():
     assert tax_year("2027-08-10", "für das Jahr 2026") == 2027
     assert tax_year("2026-04-02", "Rechnung") == 2026
     assert tax_year(None, "x") is None
-    assert mappe_name(2026, "Oliver & Hanna") == "Steuer 2026 · Oliver & Hanna"
+    assert mappe_name(2026, "Max & Lena") == "Steuer 2026 · Max & Lena"
 
 
 def test_cases_years_and_proposals(client: TestClient, monkeypatch):
@@ -97,14 +97,14 @@ def test_cases_years_and_proposals(client: TestClient, monkeypatch):
     monkeypatch.setattr(st.time, "strftime", lambda fmt, *a: "2026-12-12" if fmt == "%Y-%m-%d" else "2026")
     data = setup_cases(client)
     names = [f["name"] for f in data["faelle"]]
-    assert names == ["Oliver & Hanna", "Mama"]
+    assert names == ["Max & Lena", "Mama"]
     fall = data["faelle"][0]
-    assert fall["id"] == "oliver-hanna" and fall["area"] == "gemeinsam"
+    assert fall["id"] == "max-lena" and fall["area"] == "gemeinsam"
     assert [y["jahr"] for y in fall["jahre"]] == [2026]
     mappen = {m["name"]: m["area"] for m in client.get("/api/mappen").json()}
-    assert mappen == {"Steuer 2026 · Oliver & Hanna": "gemeinsam", "Steuer 2026 · Mama": "mama"}
+    assert mappen == {"Steuer 2026 · Max & Lena": "gemeinsam", "Steuer 2026 · Mama": "mama"}
 
-    props = client.get("/api/steuer/vorschlaege", params={"fall": "oliver-hanna", "jahr": 2026}).json()["items"]
+    props = client.get("/api/steuer/vorschlaege", params={"fall": "max-lena", "jahr": 2026}).json()["items"]
     titles = {p["title"]: p["bereich"] for p in props}
     # handwerker invoice, spenden, and the certificate dated 2027 for 2026; not the one about 2025,
     # not the letter, not mama's, not the Altablage
@@ -116,41 +116,41 @@ def test_cases_years_and_proposals(client: TestClient, monkeypatch):
     assert [p["title"] for p in mama] == ["Beitrag"]
 
     ids = {p["title"]: p["id"] for p in props}
-    r = client.post("/api/steuer/entscheiden", json={"fall": "oliver-hanna", "jahr": 2026, "status": "ja",
+    r = client.post("/api/steuer/entscheiden", json={"fall": "max-lena", "jahr": 2026, "status": "ja",
                                                      "ids": [ids["Heizungswartung Meier"], ids["Jahressteuerbescheinigung"]]})
     assert r.json() == {"changed": 2}
-    client.post("/api/steuer/entscheiden", json={"fall": "oliver-hanna", "jahr": 2026, "status": "nein",
+    client.post("/api/steuer/entscheiden", json={"fall": "max-lena", "jahr": 2026, "status": "nein",
                                                  "ids": [ids["Spendenquittung"]]})
-    left = client.get("/api/steuer/vorschlaege", params={"fall": "oliver-hanna", "jahr": 2026}).json()
+    left = client.get("/api/steuer/vorschlaege", params={"fall": "max-lena", "jahr": 2026}).json()
     assert left["items"] == [] and [d["title"] for d in left["abgelehnt"]] == ["Spendenquittung"]
 
     over = client.get("/api/steuer").json()["faelle"][0]["jahre"][0]
     assert over["count"] == 2 and over["vorschlaege"] == 0 and over["bereiche"] == {"handwerker": 1, "bank": 1}
-    docs = client.get("/api/documents", params={"tags": "Steuer 2026 · Oliver & Hanna"}).json()
+    docs = client.get("/api/documents", params={"tags": "Steuer 2026 · Max & Lena"}).json()
     assert docs["total"] == 2
 
     # ZIP is sorted into one folder per Bereich
-    z = client.get("/api/steuer/download", params={"fall": "oliver-hanna", "jahr": 2026})
+    z = client.get("/api/steuer/download", params={"fall": "max-lena", "jahr": 2026})
     assert z.status_code == 200
     names = sorted(zipfile.ZipFile(io.BytesIO(z.content)).namelist())
     assert names[0].startswith("01 Handwerker und haushaltsnahe Dienste/") and names[1].startswith("03 Bank")
 
     # other Bereich, and undo a "no"
     client.post("/api/steuer/bereich", json={"id": ids["Jahressteuerbescheinigung"], "bereich": "sonstiges"})
-    members = client.get("/api/steuer/dokumente", params={"fall": "oliver-hanna", "jahr": 2026}).json()["items"]
+    members = client.get("/api/steuer/dokumente", params={"fall": "max-lena", "jahr": 2026}).json()["items"]
     assert [m["bereich"] for m in members] == ["handwerker", "sonstiges"]
-    client.post("/api/steuer/entscheiden", json={"fall": "oliver-hanna", "jahr": 2026, "status": "offen",
+    client.post("/api/steuer/entscheiden", json={"fall": "max-lena", "jahr": 2026, "status": "offen",
                                                  "ids": [ids["Spendenquittung"]]})
-    assert len(client.get("/api/steuer/vorschlaege", params={"fall": "oliver-hanna", "jahr": 2026}).json()["items"]) == 1
+    assert len(client.get("/api/steuer/vorschlaege", params={"fall": "max-lena", "jahr": 2026}).json()["items"]) == 1
 
     # done: the Mappe disappears, the year stays known and can come back
-    assert client.post("/api/steuer/abschliessen", json={"fall": "oliver-hanna", "jahr": 2026}).json() == {"docs": 2}
-    assert "Steuer 2026 · Oliver & Hanna" not in {m["name"] for m in client.get("/api/mappen").json()}
+    assert client.post("/api/steuer/abschliessen", json={"fall": "max-lena", "jahr": 2026}).json() == {"docs": 2}
+    assert "Steuer 2026 · Max & Lena" not in {m["name"] for m in client.get("/api/mappen").json()}
     year = client.get("/api/steuer").json()["faelle"][0]["jahre"][0]
     assert year["status"] == "erledigt" and year["count"] == 2
-    assert client.get("/api/documents", params={"tags": "Steuer 2026 · Oliver & Hanna"}).json()["total"] == 0
-    assert client.post("/api/steuer/zurueckholen", json={"fall": "oliver-hanna", "jahr": 2026}).json() == {"docs": 2}
-    assert client.get("/api/documents", params={"tags": "Steuer 2026 · Oliver & Hanna"}).json()["total"] == 2
+    assert client.get("/api/documents", params={"tags": "Steuer 2026 · Max & Lena"}).json()["total"] == 0
+    assert client.post("/api/steuer/zurueckholen", json={"fall": "max-lena", "jahr": 2026}).json() == {"docs": 2}
+    assert client.get("/api/documents", params={"tags": "Steuer 2026 · Max & Lena"}).json()["total"] == 2
 
 
 def test_new_year_and_rename(client: TestClient, monkeypatch):
@@ -166,11 +166,11 @@ def test_new_year_and_rename(client: TestClient, monkeypatch):
     assert next(y for y in mama["jahre"] if y["jahr"] == 2027)["status"] == "erledigt"
     # renaming a case renames its open Mappen
     r = client.put("/api/steuer", json={"faelle": [
-        {"id": "oliver-hanna", "name": "Wir", "areas": ["gemeinsam", "oliver"]},
+        {"id": "max-lena", "name": "Wir", "areas": ["gemeinsam", "oliver"]},
         {"id": "mama", "name": "Mama", "areas": ["mama"]}]})
     assert r.status_code == 200
     names = {m["name"] for m in client.get("/api/mappen").json()}
-    assert "Steuer 2027 · Wir" in names and "Steuer 2027 · Oliver & Hanna" not in names
+    assert "Steuer 2027 · Wir" in names and "Steuer 2027 · Max & Lena" not in names
 
 
 def test_setup_is_checked(client: TestClient):
@@ -202,13 +202,13 @@ def test_ai_adds_proposals_once(client: TestClient):
     svc.ensure_years("2026-12-12")
     ai = FakeAI()
     client.app.state.ai = ai
-    r = client.post("/api/steuer/ki", json={"fall": "oliver-hanna", "jahr": 2026}).json()
+    r = client.post("/api/steuer/ki", json={"fall": "max-lena", "jahr": 2026}).json()
     assert r["geprueft"] >= 1 and r["neu"] == 1 and r["offen"] == 0
-    props = client.get("/api/steuer/vorschlaege", params={"fall": "oliver-hanna", "jahr": 2026}).json()["items"]
+    props = client.get("/api/steuer/vorschlaege", params={"fall": "max-lena", "jahr": 2026}).json()["items"]
     tante = next(p for p in props if p["title"] == "Brief Tante")
     assert tante["quelle"] == "ki" and tante["grund"] == "Test"
     # nothing is asked twice
-    assert client.post("/api/steuer/ki", json={"fall": "oliver-hanna", "jahr": 2026}).json()["geprueft"] == 0
+    assert client.post("/api/steuer/ki", json={"fall": "max-lena", "jahr": 2026}).json()["geprueft"] == 0
     assert len(ai.calls) == 1
 
 
@@ -216,18 +216,18 @@ def test_add_year_by_hand(client: TestClient, monkeypatch):
     import ordnung.steuer as st
     monkeypatch.setattr(st.time, "strftime", lambda fmt, *a: "2026-12-12" if fmt == "%Y-%m-%d" else "2026")
     setup_cases(client)
-    r = client.post("/api/steuer/jahr", json={"fall": "oliver-hanna", "jahr": 2027})
-    assert r.status_code == 200 and r.json() == {"mappe": "Steuer 2027 · Oliver & Hanna"}
+    r = client.post("/api/steuer/jahr", json={"fall": "max-lena", "jahr": 2027})
+    assert r.status_code == 200 and r.json() == {"mappe": "Steuer 2027 · Max & Lena"}
     mappen = {m["name"]: m["area"] for m in client.get("/api/mappen").json()}
-    assert mappen["Steuer 2027 · Oliver & Hanna"] == "gemeinsam"
+    assert mappen["Steuer 2027 · Max & Lena"] == "gemeinsam"
     # twice is harmless, an earlier return can be collected too
-    assert client.post("/api/steuer/jahr", json={"fall": "oliver-hanna", "jahr": 2027}).status_code == 200
-    assert client.post("/api/steuer/jahr", json={"fall": "oliver-hanna", "jahr": 2025}).status_code == 200
+    assert client.post("/api/steuer/jahr", json={"fall": "max-lena", "jahr": 2027}).status_code == 200
+    assert client.post("/api/steuer/jahr", json={"fall": "max-lena", "jahr": 2025}).status_code == 200
     years = [y["jahr"] for y in client.get("/api/steuer").json()["faelle"][0]["jahre"]]
     assert years == [2027, 2026, 2025]
     # outside the window, unknown case, closed year
-    assert client.post("/api/steuer/jahr", json={"fall": "oliver-hanna", "jahr": 2028}).status_code == 400
-    assert client.post("/api/steuer/jahr", json={"fall": "oliver-hanna", "jahr": 2015}).status_code == 400
+    assert client.post("/api/steuer/jahr", json={"fall": "max-lena", "jahr": 2028}).status_code == 400
+    assert client.post("/api/steuer/jahr", json={"fall": "max-lena", "jahr": 2015}).status_code == 400
     assert client.post("/api/steuer/jahr", json={"fall": "nobody", "jahr": 2027}).status_code == 404
     client.post("/api/steuer/abschliessen", json={"fall": "mama", "jahr": 2026})
     assert client.post("/api/steuer/jahr", json={"fall": "mama", "jahr": 2026}).status_code == 400
@@ -241,19 +241,19 @@ def test_dragged_into_another_year_is_not_proposed(client: TestClient, monkeypat
     import ordnung.steuer as st
     monkeypatch.setattr(st.time, "strftime", lambda fmt, *a: "2026-12-12" if fmt == "%Y-%m-%d" else "2026")
     setup_cases(client)
-    client.post("/api/steuer/jahr", json={"fall": "oliver-hanna", "jahr": 2027})
-    props = client.get("/api/steuer/vorschlaege", params={"fall": "oliver-hanna", "jahr": 2026}).json()["items"]
+    client.post("/api/steuer/jahr", json={"fall": "max-lena", "jahr": 2027})
+    props = client.get("/api/steuer/vorschlaege", params={"fall": "max-lena", "jahr": 2026}).json()["items"]
     doc = next(p for p in props if p["title"] == "Heizungswartung Meier")
-    r = client.post("/api/tags/change", json={"ids": [doc["id"]], "add": ["Steuer 2027 · Oliver & Hanna"]})
+    r = client.post("/api/tags/change", json={"ids": [doc["id"]], "add": ["Steuer 2027 · Max & Lena"]})
     assert r.status_code == 200, r.text
-    props = client.get("/api/steuer/vorschlaege", params={"fall": "oliver-hanna", "jahr": 2026}).json()["items"]
+    props = client.get("/api/steuer/vorschlaege", params={"fall": "max-lena", "jahr": 2026}).json()["items"]
     assert "Heizungswartung Meier" not in {p["title"] for p in props}
     over = client.get("/api/steuer").json()["faelle"][0]["jahre"]
     assert next(y for y in over if y["jahr"] == 2027)["count"] == 1
     # choosing the Bereich in the Mappe remembers case and year
     client.post("/api/steuer/bereich", json={"id": doc["id"], "bereich": "handwerker"})
     entry = client.app.state.steuer.store.load()["docs"][doc["sha256"]]
-    assert entry["fall"] == "oliver-hanna" and entry["jahr"] == 2027 and entry["bereich"] == "handwerker"
+    assert entry["fall"] == "max-lena" and entry["jahr"] == 2027 and entry["bereich"] == "handwerker"
 
 
 def test_old_ai_answers_are_asked_again(tmp_path):

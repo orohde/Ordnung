@@ -448,7 +448,7 @@ class InboxService:
         # not the same file, but likely the same paper scanned again (same numbers), in the same area
         similar = None
         if not duplicate and area in ctx["areas"] and self.doppel is not None:
-            similar = self.doppel.similar(text, {area}, row["sha256"])
+            similar = self.doppel.similar(text, {area}, row["sha256"], row["name"])
         return {
             "area": area if area in ctx["areas"] else "",
             "from_area": origin if origin in ctx["areas"] else "",

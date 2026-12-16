@@ -1,7 +1,7 @@
 """Aufstellung: a Mappe as a table – one row per document, its fields as columns, sums below.
 
 The fields come from felder.json (templates Vertrag, Kaufbeleg, Rechnung and free fields), so a
-Mappe like "Führerschein Hanna" with 25 invoices becomes a list of invoice number, service and
+Mappe like "Führerschein Lena" with 25 invoices becomes a list of invoice number, service and
 amount with the total underneath. Rows stay in date order; documents without fields are listed
 too, so nothing silently drops out of the total.
 """

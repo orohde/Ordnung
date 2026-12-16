@@ -38,12 +38,12 @@ def test_month_arithmetic_and_yearly():
 
 
 def test_households_only_show_what_one_may_read():
-    hh = [{"id": "oh", "name": "Oliver & Hanna", "areas": ["oliver", "hanna", "gemeinsam"]},
-          {"id": "mama", "name": "Mama", "areas": ["christiane"]}]
-    assert fristen.groups(hh, ["christiane"]) == [{"id": "mama", "name": "Mama", "areas": ["christiane"]}]
-    got = fristen.groups(hh, ["gemeinsam", "hanna", "tetiana"], {"tetiana": "Tetiana"})
-    assert got == [{"id": "oh", "name": "Oliver & Hanna", "areas": ["hanna", "gemeinsam"]},
-                   {"id": "bereich-tetiana", "name": "Tetiana", "areas": ["tetiana"]}]
+    hh = [{"id": "oh", "name": "Max & Lena", "areas": ["oliver", "lena", "gemeinsam"]},
+          {"id": "mama", "name": "Mama", "areas": ["ingrid"]}]
+    assert fristen.groups(hh, ["ingrid"]) == [{"id": "mama", "name": "Mama", "areas": ["ingrid"]}]
+    got = fristen.groups(hh, ["gemeinsam", "lena", "helga"], {"helga": "Helga"})
+    assert got == [{"id": "oh", "name": "Max & Lena", "areas": ["lena", "gemeinsam"]},
+                   {"id": "bereich-helga", "name": "Helga", "areas": ["helga"]}]
 
 
 def test_contracts_deadlines_and_gaps(client: TestClient):
@@ -56,10 +56,10 @@ def test_contracts_deadlines_and_gaps(client: TestClient):
     assert client.put(f"/api/documents/{kto}/felder", json={"vorlage": "rechnung", "werte": {
         "aussteller": "Stadtwerke", "betrag": "80", "zahlungsziel": due}}).status_code == 200
     assert client.put("/api/haushalte", json={"haushalte": [
-        {"name": "Oliver & Hanna", "areas": ["oliver", "gemeinsam"]}]}).status_code == 200
+        {"name": "Max & Lena", "areas": ["oliver", "gemeinsam"]}]}).status_code == 200
 
     v = client.get("/api/vertraege", params={"nur": "versicherungen"}).json()["gruppen"]
-    assert [g["name"] for g in v][:1] == ["Oliver & Hanna"]
+    assert [g["name"] for g in v][:1] == ["Max & Lena"]
     oh = v[0]
     assert [r["sparte"] for r in oh["vertraege"]] == ["Wohngebäude"]
     assert oh["summe_jahr"] == "494.40" and oh["vertraege"][0]["kuendigung"]["fest"] is False
@@ -110,12 +110,12 @@ def test_statutory_folders_are_no_gaps():
 
 
 def test_kinds_communication_and_energy():
-    assert [fristen.kind(f) for f in ("Wohnen/Telekom", "Wohnen/Vodafone", "Wohnen/Internet", "Handy/O2", "Wohnen/Haus Roxheim/Fernsehen")] == ["kommunikation"] * 5
+    assert [fristen.kind(f) for f in ("Wohnen/Telekom", "Wohnen/Vodafone", "Wohnen/Internet", "Handy/O2", "Wohnen/Haus Lindenweg/Fernsehen")] == ["kommunikation"] * 5
     assert [fristen.kind(f) for f in ("Wohnen/E.ON", "Wohnen/Strom", "Wohnen/Wemag", "Wohnen/Stadtwerke/Wasser",
                                       "Wohnen/Enpal")] == ["energie"] * 5
     assert fristen.kind("Versicherungen/Continentale/Wohngebäude") == "versicherung"
     assert fristen.kind("Versicherungen/Wasserschaden") == "versicherung"          # insurance wins
-    assert fristen.kind("Versicherungen/Apothekerversorgung") == "versicherung"
+    assert fristen.kind("Versicherungen/Ärzteversorgung") == "versicherung"
     assert [fristen.kind(f) for f in ("Wohnen/Westnetz", "Wohnen/GWS", "Gesundheit/Leon", "Rechnungen/Haushalt")] == [""] * 4
     pairs = [("oliver", "Wohnen/Telekom"), ("oliver", "Wohnen/E.ON"), ("oliver", "Versicherungen/Cosmos/KFZ"),
              ("oliver", "Altablage/Telekom")]
@@ -149,10 +149,10 @@ def test_choose_before_storing_and_hide_folders(client: TestClient):
 
 
 def test_one_contract_in_two_areas_counts_once():
-    docs = [{"id": "a", "title": "Mitgliedschaft", "date": "2025-12-23", "area": "gemeinsam", "folder": "Versicherungen/Apothekerversorgung", "sha256": "1"},
-            {"id": "b", "title": "Beitragsbescheinigung", "date": "2026-02-10", "area": "hanna", "folder": "Versicherungen/Apothekerversorgung", "sha256": "2"}]
-    felder = {"1": {"vorlage": "vertrag", "werte": {"anbieter": "Bayerische Apothekerversorgung", "vertragsnummer": "12 345"}},
-              "2": {"vorlage": "vertrag", "werte": {"anbieter": "Bayerische Apothekerversorgung", "vertragsnummer": "12345", "betrag": "800.00", "intervall": "monatlich"}}}
+    docs = [{"id": "a", "title": "Mitgliedschaft", "date": "2025-12-23", "area": "gemeinsam", "folder": "Versicherungen/Ärzteversorgung", "sha256": "1"},
+            {"id": "b", "title": "Beitragsbescheinigung", "date": "2026-02-10", "area": "lena", "folder": "Versicherungen/Ärzteversorgung", "sha256": "2"}]
+    felder = {"1": {"vorlage": "vertrag", "werte": {"anbieter": "Nordlicht Versorgungswerk", "vertragsnummer": "12 345"}},
+              "2": {"vorlage": "vertrag", "werte": {"anbieter": "Nordlicht Versorgungswerk", "vertragsnummer": "12345", "betrag": "800.00", "intervall": "monatlich"}}}
     rows = fristen.contracts(docs, felder, D(2026, 12, 13))
     assert [r["id"] for r in rows] == ["b"] and rows[0]["kuendigung"] is None
 

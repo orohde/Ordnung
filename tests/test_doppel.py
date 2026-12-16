@@ -115,3 +115,23 @@ def test_badge_counts_in_the_background(env, tmp_path):
     erika.post("/api/doppel/kein-doppel", json={"a": pair["a"]["sha256"], "b": pair["b"]["sha256"]})
     assert erika.get("/api/doppel").json()["pairs"] == []
     assert erika.get("/api/status").json()["duplikate"] == 0
+
+
+def test_a_word_file_and_its_pdf_are_no_pair(env, tmp_path):
+    """Draft and sent copy, not the same paper scanned twice; a scan and a photo still are."""
+    import io
+    import zipfile
+    from ordnung.doppel import kind
+    assert kind("a/Brief.PDF") == kind("a/Foto.jpg") == "paper" and kind("a/Brief.docx") == "docx"
+    app, admin, erika = env
+    archive(app, tmp_path, {"erika/Bewerbung/2017-04-07_Lebenslauf.pdf": OKT})
+    word = io.BytesIO()
+    with zipfile.ZipFile(word, "w") as z:
+        z.writestr("word/document.xml", "<w:document><w:body>" + "".join(
+            f"<w:p>{line}</w:p>" for line in OKT.split("  ")) + "</w:body></w:document>")
+    (tmp_path / "dokumente/erika/Bewerbung/2017-04-07_Lebenslauf.docx").write_bytes(word.getvalue())
+    app.state.index.scan()
+    app.state.index.extract_pending(EXTRACT)
+    assert erika.get("/api/doppel").json()["pairs"] == []
+    assert app.state.doppel.similar(OKT2, {"erika"}, name="Scan.pdf")["path"].endswith(".pdf")
+    assert app.state.doppel.similar(OKT2, {"erika"}, name="Entwurf.docx")["path"].endswith(".docx")

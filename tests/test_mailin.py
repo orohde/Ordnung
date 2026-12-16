@@ -9,10 +9,10 @@ from ordnung.users import UserError, UserStore
 from test_api import client, login  # noqa: F401  (fixture)
 
 
-def _mail(sender="hanna@example.org", pdfs=(("Rechnung.pdf", "Rechnung Zahnarzt"),), auth=None, subject="Fwd: Rechnung",
+def _mail(sender="lena@example.org", pdfs=(("Rechnung.pdf", "Rechnung Zahnarzt"),), auth=None, subject="Fwd: Rechnung",
           body="Bitte ablegen."):
     msg = EmailMessage()
-    msg["From"] = f"Hanna <{sender}>"
+    msg["From"] = f"Lena <{sender}>"
     msg["To"] = "eingang@rohde.one"
     msg["Subject"] = subject
     if auth:
@@ -27,8 +27,8 @@ def _mail(sender="hanna@example.org", pdfs=(("Rechnung.pdf", "Rechnung Zahnarzt"
 def mailbox(tmp_path):
     users = UserStore(tmp_path / "users.json")
     users.create("oliver", "geheim-geheim-1", is_admin=True, emails=["Oliver@Example.org"])
-    users.create("hanna", "geheim-geheim-2", areas={"hanna": "write", "gemeinsam": "write"},
-                 emails=["hanna@example.org"])
+    users.create("lena", "geheim-geheim-2", areas={"lena": "write", "gemeinsam": "write"},
+                 emails=["lena@example.org"])
     store = MailStore(tmp_path / "mail.json")
     return MailInbox(store, users, tmp_path / "mail", 10), users
 
@@ -37,13 +37,13 @@ def test_emails_are_checked_and_unique(mailbox):
     _, users = mailbox
     assert users.get("oliver").emails == ["oliver@example.org"]
     assert users.by_email("OLIVER@example.org").name == "oliver"
-    with pytest.raises(UserError, match="already belongs to hanna"):
-        users.update("oliver", emails=["hanna@example.org"])
+    with pytest.raises(UserError, match="already belongs to lena"):
+        users.update("oliver", emails=["lena@example.org"])
     with pytest.raises(UserError, match="invalid e-mail"):
         users.update("oliver", emails=["kein-at-zeichen"])
-    assert users.get("hanna").own_area() == "hanna"
-    users.update("hanna", mail_area="gemeinsam")
-    assert users.get("hanna").own_area() == "gemeinsam"
+    assert users.get("lena").own_area() == "lena"
+    users.update("lena", mail_area="gemeinsam")
+    assert users.get("lena").own_area() == "gemeinsam"
 
 
 def test_known_sender_pdfs_land_in_her_area(mailbox, tmp_path):
@@ -51,9 +51,9 @@ def test_known_sender_pdfs_land_in_her_area(mailbox, tmp_path):
     msg = _mail(pdfs=(("Rechnung.pdf", "Rechnung"), ("Rechnung.pdf", "Rechnung"), ("Beleg.pdf", "Beleg")))
     msg.add_attachment(b"GIF89a", maintype="image", subtype="gif", filename="logo.gif")
     event = inbox.process(msg.as_bytes())
-    assert event["result"] == "accepted" and event["area"] == "hanna"
+    assert event["result"] == "accepted" and event["area"] == "lena"
     assert sorted(event["files"]) == ["Beleg.pdf", "Rechnung.pdf"]          # same PDF only once, no GIF
-    assert sorted(p.name for p in (tmp_path / "mail/hanna").iterdir()) == ["Beleg.pdf", "Rechnung.pdf"]
+    assert sorted(p.name for p in (tmp_path / "mail/lena").iterdir()) == ["Beleg.pdf", "Rechnung.pdf"]
 
 
 def test_forwarded_mail_inside_a_mail(mailbox):
@@ -206,10 +206,10 @@ def test_mail_without_attachment_becomes_a_pdf_of_its_own(mailbox, tmp_path):
     inbox, _ = mailbox
     event = inbox.process(_mail(pdfs=(), subject="Ihr Vertrag", body=LONG).as_bytes())
     assert event["result"] == "accepted" and event["files"] == ["E-Mail Ihr Vertrag.pdf"]
-    path = tmp_path / "mail/hanna/E-Mail Ihr Vertrag.pdf"
+    path = tmp_path / "mail/lena/E-Mail Ihr Vertrag.pdf"
     assert path.read_bytes().startswith(b"%PDF-")
     text = " ".join(extract_pdf(path, False, "deu", 1).text.split())
-    for word in ("Von: Hanna", "Betreff: Ihr Vertrag", "Kündigungsfrist", "3,50 €", "„Muster“"):
+    for word in ("Von: Lena", "Betreff: Ihr Vertrag", "Kündigungsfrist", "3,50 €", "„Muster“"):
         assert word in text, (word, text)
 
 
@@ -267,8 +267,8 @@ def test_html_mail_keeps_its_look(mailbox, tmp_path):
     inbox, _ = mailbox
     event = inbox.process(msg.as_bytes())
     assert event["files"] == ["E-Mail TEST-Abonnement bestätigt.pdf"]
-    text = " ".join(extract_pdf(tmp_path / "mail/hanna" / event["files"][0], False, "deu", 1).text.split())
-    for word in ("Von: Hanna", "Abonnement bestätigt", "Betrag 117,81 €"):
+    text = " ".join(extract_pdf(tmp_path / "mail/lena" / event["files"][0], False, "deu", 1).text.split())
+    for word in ("Von: Lena", "Abonnement bestätigt", "Betrag 117,81 €"):
         assert word in text, (word, text)
     assert "x()" not in text
 
@@ -304,7 +304,7 @@ def test_photos_become_one_pdf_logos_stay_out(mailbox, tmp_path):
     msg.add_attachment(_photo((200, 80)), maintype="image", subtype="jpeg", filename="logo.jpg")
     event = inbox.process(msg.as_bytes())
     assert event["result"] == "accepted" and event["files"] == ["Rezept Mama.pdf"]
-    pdf = pdfium.PdfDocument((tmp_path / "mail/hanna/Rezept Mama.pdf").read_bytes())
+    pdf = pdfium.PdfDocument((tmp_path / "mail/lena/Rezept Mama.pdf").read_bytes())
     assert len(pdf) == 2                                          # both photos, not the logo
     pdf.close()
 
@@ -346,7 +346,7 @@ def test_scan_to_word_becomes_pdf(mailbox, tmp_path):
                        maintype="application", subtype="octet-stream", filename="20261130111508_001.docx")
     event = inbox.process(msg.as_bytes())
     assert event["result"] == "accepted" and event["files"] == ["20261130111508_001.pdf"]   # no PDF of the mail text
-    pdf = pdfium.PdfDocument((tmp_path / "mail/hanna/20261130111508_001.pdf").read_bytes())
+    pdf = pdfium.PdfDocument((tmp_path / "mail/lena/20261130111508_001.pdf").read_bytes())
     assert len(pdf) == 2
     assert pdf[0].get_size()[0] > pdf[0].get_size()[1]      # image2 before image10
     pdf.close()
@@ -360,4 +360,4 @@ def test_ordinary_word_file_comes_along(mailbox, tmp_path):
     msg.add_attachment(b"PK-kaputt", maintype="application", subtype="octet-stream", filename="kaputt.docx")
     event = inbox.process(msg.as_bytes())
     assert sorted(event["files"]) == ["Vertrag.docx", "kaputt.docx"]
-    assert (tmp_path / "mail/hanna/Vertrag.docx").read_bytes().startswith(b"PK")
+    assert (tmp_path / "mail/lena/Vertrag.docx").read_bytes().startswith(b"PK")

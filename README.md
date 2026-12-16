@@ -16,6 +16,8 @@ Most document managers are built around tags and filters. That is powerful – a
 ## Features
 
 - **One tree for the whole family.** Each person, the household or a house is an *area* (a top folder). Everyone sees all areas they may read in a single merged tree; rights are *read* or *read + write* per area. Areas do not need to belong to anyone – “House Linden Lane” simply has members.
+- **A start page that says what is waiting.** How many letters are in the inbox and how many already have a suggested place, the newest documents and one search field – the first thing you see after signing in.
+- **One sign-in for the family (optional).** Next to user name and password, Ordnung! can sign people in through [Pocket ID](https://pocket-id.org) or any other OpenID Connect provider – with a passkey, the same one for all your self-hosted apps. See [Signing in from outside](#signing-in-from-outside).
 - **Full-text search** over title, folder and the text of every page, scans included (Tesseract OCR, German and English). Partial words and small typos still match. `#tag` filters by tag.
 - **Inbox with suggestions.** Scanner folders are watched; new documents wait in the inbox with a suggested folder, title and date. Suggestions come from rules, from the inbox subfolder, or – if you like – from an AI (Claude, Ollama or any OpenAI-compatible server). Nothing is filed without you. Everyone who may write sees the inbox for their own areas and can ask the AI there.
 - **Rules for humans.** Ordnung! recognises senders by the web or mail address in the letter and asks after filing: *“Post from Nordlicht Insurance → Insurance › Nordlicht › Buildings from now on?”* – with a traffic light that shows how reliable a rule is on your existing archive.
@@ -35,6 +37,7 @@ Most document managers are built around tags and filters. That is powerful – a
 <table>
 <tr><td><img src="docs/screenshots/en/04-posteingang.jpg" alt="Inbox with a suggested folder"></td><td><img src="docs/screenshots/en/06-editor.jpg" alt="PDF editor with stamp and signature"></td></tr>
 <tr><td><img src="docs/screenshots/en/03-mappe.jpg" alt="Collection 'Tax return 2026'"></td><td><img src="docs/screenshots/en/02-suche.jpg" alt="Full-text search"></td></tr>
+<tr><td><img src="docs/screenshots/en/09-startseite.jpg" alt="Start page with waiting post and the newest documents"></td><td><img src="docs/screenshots/en/11-pocketid-anmeldung.jpg" alt="Sign-in page with the button for Pocket ID"></td></tr>
 </table>
 
 ## Quick start with Docker
@@ -83,6 +86,7 @@ These older variables now only give the defaults for a fresh installation; once 
 | `ORDNUNG_API_TOKEN` | *Settings → Connections* (taken over once) |
 | `ORDNUNG_OCR`, `ORDNUNG_OCR_LANG`, `ORDNUNG_OCR_MAX_PAGES`, `ORDNUNG_RESCAN_MINUTES`, `ORDNUNG_TEXT_WORKERS` | *Settings → System* |
 | `ORDNUNG_INTERNAL_NETWORKS` | *Settings → Security → Home network* |
+| `ORDNUNG_OIDC_ISSUER`, `ORDNUNG_OIDC_CLIENT_ID`, `ORDNUNG_OIDC_CLIENT_SECRET` | *Settings → Security → Sign-in through Pocket ID* |
 | `ORDNUNG_STARTER` | – (`0` skips the folder template and starter rules on the very first start) |
 
 ### New versions
@@ -90,6 +94,8 @@ These older variables now only give the defaults for a fresh installation; once 
 Once a day Ordnung! asks `version.worldgate.de` whether a new version exists. If so, admins see a button at the top with update instructions. Only the app name, the installed version and the kind of installation (e.g. Docker) are sent: no identifier, no documents, no names. The service keeps daily totals only, no IP addresses. That tells us roughly how many installations are running. Switch it off under *Settings → About*, or for good with `VERSIONSPRUEFUNG=0`.
 
 ### Signing in from outside
+
+**Sign-in through Pocket ID (or any OpenID Connect provider):** under *Settings → Security* enter the provider address, client ID and secret, and register the callback address shown there (`https://<host>/api/oidc/callback`) at the provider. An account with the same user name is linked; unknown people get a plain account without areas, or none if you turn that off. User name and password always keep working, so you still get in when the provider is down.
 
 Ordnung! knows whether a sign-in comes from the home network or from outside, also behind a reverse proxy. `X-Forwarded-For` only counts when the connection comes from a trusted proxy (`ORDNUNG_TRUSTED_PROXIES`, otherwise any address from a private range), and then the rightmost entry the visitor did not write themselves. Under *Settings → Security* you can allow access from outside only for accounts with a second factor (authenticator app, with ten one-time recovery codes), and have every sign-in from outside, locked accounts and changes to the second factor reported via [ntfy](https://ntfy.sh). Sessions are kept on the server: signing out, changing the password or *Sign out all others* under *My account* really ends them. After five failed attempts an account is paused for a minute, doubling up to 15 minutes, counted separately for inside and outside.
 

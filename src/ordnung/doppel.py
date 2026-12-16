@@ -7,7 +7,9 @@ letters of the same sender for different months share only a few of them. A docu
 fingerprint is the set of its numbers with at least four digits; two documents are likely
 the same when their fingerprints overlap almost entirely (Jaccard).
 
-Only documents of the same area are compared. Pairs someone marked "not a duplicate" are
+Only documents of the same area and of the same kind are compared: a PDF with a picture
+(a scan and a photo of the same letter are a duplicate), a Word file only with a Word file
+(a letter and the PDF made from it are draft and sent copy, not the same paper twice). Pairs someone marked "not a duplicate" are
 remembered in ``doppel.json`` and left out.
 """
 
@@ -38,6 +40,15 @@ def similarity(a: frozenset[str], b: frozenset[str]) -> float:
     if not a or not b:
         return 0.0
     return len(a & b) / len(a | b)
+
+
+_PAPER = {"pdf", "png", "jpg", "jpeg", "tif", "tiff", "heic", "webp", "gif"}
+
+
+def kind(path: str) -> str:
+    """What a file is, for comparing: paper (PDF or picture), or its own format otherwise."""
+    ext = path.rpartition(".")[2].lower() if "." in path else ""
+    return "paper" if ext in _PAPER else ext
 
 
 def _pair_key(a: str, b: str) -> str:
@@ -103,8 +114,8 @@ class Doppel:
                 "area": doc["area"], "folder": doc["folder"], "title": doc["title"], "date": doc["doc_date"],
                 "score": round(score, 2)}
 
-    def similar(self, text: str, areas: set[str] | None = None, sha256: str = "") -> dict | None:
-        """The archive document most likely the same as ``text`` (an inbox item), or None."""
+    def similar(self, text: str, areas: set[str] | None = None, sha256: str = "", name: str = "") -> dict | None:
+        """The archive document most likely the same as ``text`` (an inbox item called ``name``), or None."""
         mine = fingerprint(text)
         if len(mine) < MIN_NUMBERS:
             return None
@@ -113,7 +124,7 @@ class Doppel:
             if areas is not None and area not in areas:
                 continue
             for doc in docs:
-                if doc["sha256"] == sha256:
+                if doc["sha256"] == sha256 or (name and kind(doc["path"]) != kind(name)):
                     continue
                 score = similarity(mine, self._prints[doc["sha256"]])
                 if score >= THRESHOLD and score > best_score:
@@ -173,6 +184,8 @@ class Doppel:
                         shared[(idx[x], idx[y])] += 1
             for (x, y), n in shared.items():
                 a, b = docs[x], docs[y]
+                if kind(a["path"]) != kind(b["path"]):
+                    continue
                 pa, pb = self._prints[a["sha256"]], self._prints[b["sha256"]]
                 if n < 0.5 * max(len(pa), len(pb)):          # rough filter, the score decides
                     continue
