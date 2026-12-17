@@ -199,6 +199,7 @@ class MailChange(BaseModel):
 class TreePrefs(BaseModel):
     tree_open: list[str] | None = Field(None, max_length=5000)
     language: str | None = Field(None, max_length=5)
+    accent: str | None = Field(None, max_length=20)     # colour of the look: one of palette.css, '' = the app's own
     stamps: list[dict] | None = Field(None, max_length=30)     # own stamp templates for the editor
 
 
@@ -853,7 +854,8 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
                 "is_admin": user.is_admin, "areas": allowed_areas(user),
                 "write_areas": [a for a in allowed_areas(user) if user.can_write(a)],
                 "signature": app.state.signatures.get(user.name) is not None,
-                "language": app.state.prefs.get(user.name)["language"]}
+                "language": app.state.prefs.get(user.name)["language"],
+                "accent": app.state.prefs.get(user.name)["accent"]}
 
     @app.get("/api/me/signature", tags=["editor"])
     def my_signature(user: User = Depends(current_user)):
@@ -885,6 +887,11 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         if body.language is not None:
             try:
                 app.state.prefs.set_language(user.name, body.language)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if body.accent is not None:
+            try:
+                app.state.prefs.set_accent(user.name, body.accent)
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
         if body.tree_open is not None:

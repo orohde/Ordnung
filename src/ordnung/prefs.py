@@ -1,8 +1,8 @@
 """Per-person view settings that follow the account, not the browser.
 
 Kept in ``prefs.json`` in the data folder, one entry per user name. So far only
-which folders are expanded in the sidebar tree, the language and the own stamp
-templates of the PDF editor.
+which folders are expanded in the sidebar tree, the language, the colour of the
+family look and the own stamp templates of the PDF editor.
 """
 
 from __future__ import annotations
@@ -18,6 +18,8 @@ MAX_PATH_LEN = 1000
 MAX_STAMPS = 30
 STAMP_COLORS = ("red", "blue", "green", "black")
 STAMP_SIZE = (12, 60)
+# the colours of palette.css; "" keeps the app's own
+ACCENTS = ("", "sonne", "mandarine", "koralle", "lagune", "himmel", "lavendel", "limette", "salbei", "sand", "schiefer")
 
 
 def clean_stamp(raw: dict) -> dict:
@@ -67,7 +69,7 @@ class PrefsStore:
     def get(self, user: str) -> dict:
         with self._lock:
             p = self._load().get(user, {})
-        return {"tree_open": list(p.get("tree_open", [])), "language": p.get("language", ""),
+        return {"tree_open": list(p.get("tree_open", [])), "language": p.get("language", ""), "accent": p.get("accent", ""),
                 "stamps": list(p.get("stamps", []))}
 
     def set_stamps(self, user: str, stamps: list[dict]) -> list[dict]:
@@ -92,6 +94,16 @@ class PrefsStore:
             users.setdefault(user, {})["language"] = language
             self._save(users)
         return language
+
+    def set_accent(self, user: str, accent: str) -> str:
+        """The colour of the family look this person chose; "" is the app's own."""
+        if accent not in ACCENTS:
+            raise ValueError("unknown colour")
+        with self._lock:
+            users = self._load()
+            users.setdefault(user, {})["accent"] = accent
+            self._save(users)
+        return accent
 
     def set_tree_open(self, user: str, paths: list[str]) -> list[str]:
         clean = sorted({str(p) for p in paths if p and len(str(p)) <= MAX_PATH_LEN})[:MAX_PATHS]

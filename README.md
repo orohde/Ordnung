@@ -33,6 +33,7 @@ Most document managers are built around tags and filters. That is powerful – a
 - **REST API** for everything the UI does: named keys (read or read and write) under *Settings → Connections*, guide in [docs/api.en.md](docs/api.en.md), every endpoint to try out at `/api/docs`.
 - **For AI assistants (MCP):** at `/api/mcp` an assistant such as Claude can search, read documents and – with the write right – set tags, rename, move and file the inbox. Switch it on under *Settings → Connections*; off in a fresh installation.
 - **Moving from Paperless-ngx** is supported with an import planner.
+- **Your colour.** Every account picks its accent colour under *Settings → General* – tangerine by default, nine more to choose from, the same in all apps of the [family suite](https://worldgate.de/en/family/).
 
 <table>
 <tr><td><img src="docs/screenshots/en/04-posteingang.jpg" alt="Inbox with a suggested folder"></td><td><img src="docs/screenshots/en/06-editor.jpg" alt="PDF editor with stamp and signature"></td></tr>

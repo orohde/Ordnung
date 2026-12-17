@@ -80,6 +80,19 @@ const I18N = {
     "gen.theme.light": "Hell",
     "gen.theme.dark": "Dunkel",
     "gen.theme.hint": "Gilt für diesen Browser. Der Knopf oben in der Leiste schaltet ebenfalls um.",
+    "gen.accent": "Farbe",
+    "gen.accent.hint": "Die Farbe der Leiste, der Startseite und der Auswahl. Gilt für dieses Konto auf allen Geräten.",
+    "gen.accent.std": "Standard der App",
+    "gen.accent.sonne": "Sonnengelb",
+    "gen.accent.mandarine": "Mandarine",
+    "gen.accent.koralle": "Koralle",
+    "gen.accent.lagune": "Lagune",
+    "gen.accent.himmel": "Himmelblau",
+    "gen.accent.lavendel": "Lavendel",
+    "gen.accent.limette": "Limette",
+    "gen.accent.salbei": "Salbei",
+    "gen.accent.sand": "Sand",
+    "gen.accent.schiefer": "Schiefer",
     "acc.pw": "Passwort",
     "acc.new.hint": "Mindestens zwölf Zeichen. Andere Geräte werden danach abgemeldet.",
     "st.archive.q": "Archivordner auf {path} umstellen? Ordnung! liest danach diesen Ordner ein.",
@@ -642,6 +655,19 @@ const I18N = {
     "gen.theme.light": "Light",
     "gen.theme.dark": "Dark",
     "gen.theme.hint": "For this browser. The button in the top bar switches it too.",
+    "gen.accent": "Colour",
+    "gen.accent.hint": "The colour of the bar, the start page and the selection. Applies to this account on all devices.",
+    "gen.accent.std": "The app's own",
+    "gen.accent.sonne": "Sunflower",
+    "gen.accent.mandarine": "Tangerine",
+    "gen.accent.koralle": "Coral",
+    "gen.accent.lagune": "Lagoon",
+    "gen.accent.himmel": "Sky blue",
+    "gen.accent.lavendel": "Lavender",
+    "gen.accent.limette": "Lime",
+    "gen.accent.salbei": "Sage",
+    "gen.accent.sand": "Sand",
+    "gen.accent.schiefer": "Slate",
     "acc.pw": "Password",
     "acc.new.hint": "At least twelve characters. Other devices are signed out afterwards.",
     "st.archive.q": "Switch the archive folder to {path}? Ordnung! then reads that folder.",
@@ -1285,6 +1311,30 @@ function applyTheme(theme) {
 let theme = store.get('theme', 'system');
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(theme));
 
+// The colour of the family look (palette.css), chosen per account; '' keeps the app's own.
+// Remembered in this browser as well, so the page opens in it before the account has answered.
+const APP_ACCENT = '#ff8a3d';
+const ACCENTS = [['sonne', '#ffd23f'], ['mandarine', '#ff8a3d'], ['koralle', '#ff6b5b'], ['lagune', '#3ddbb5'], ['himmel', '#5aaeff'],
+  ['lavendel', '#a78bfa'], ['limette', '#a3e635'], ['salbei', '#8fc7a2'], ['sand', '#e3c58e'], ['schiefer', '#9aa8c7']];
+let accent = store.get('accent', '');
+function applyAccent(value) {
+  accent = ACCENTS.some(([name]) => name === value) ? value : '';
+  store.set('accent', accent);
+  if (accent) document.documentElement.dataset.accent = accent; else delete document.documentElement.dataset.accent;
+  document.querySelectorAll('#set-accent .lk-swatch').forEach(b => b.setAttribute('aria-checked', String(b.dataset.accent === accent)));
+}
+function renderAccents() {
+  const box = $('set-accent');
+  box.setAttribute('aria-label', t('gen.accent'));
+  box.innerHTML = `<button class="lk-swatch lk-swatch--std" type="button" role="radio" style="--sw:${APP_ACCENT}" data-accent="">${esc(t('gen.accent.std'))}</button>` +
+    ACCENTS.map(([name, colour]) => {
+      const label = esc(t('gen.accent.' + name));
+      return `<button class="lk-swatch" type="button" role="radio" style="--sw:${colour}" data-accent="${name}" title="${label}" aria-label="${label}"></button>`;
+    }).join('');
+  applyAccent(accent);
+}
+applyAccent(accent);
+
 // ----------------------------------------------------------------- views
 
 async function showLogin() {
@@ -1318,6 +1368,7 @@ async function showApp() {
     store.set('lang', State.me.language);       // the account's language wins
     if (store.get('lang', null) === State.me.language) { location.reload(); return; }
   }
+  if (typeof State.me.accent === 'string' && State.me.accent !== accent) applyAccent(State.me.accent);   // the account's colour wins
   document.querySelectorAll('.admin-only').forEach(el => { el.hidden = !State.me.is_admin; });
   $('btn-inbox').hidden = !writesAny();          // everyone sees the post for the areas they file into
   const areas = await api('areas');
@@ -4159,6 +4210,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyI18n();
   applyTheme(theme);
   initLayout();
+  renderAccents();
+  $('set-accent').addEventListener('click', async ev => {
+    const button = ev.target.closest('.lk-swatch');
+    if (!button) return;
+    applyAccent(button.dataset.accent);
+    try { await api('me/prefs', { method: 'PUT', body: JSON.stringify({ accent }) }); } catch { /* stays in this browser */ }
+  });
 
   $('set-theme').addEventListener('change', () => {
     theme = $('set-theme').value;

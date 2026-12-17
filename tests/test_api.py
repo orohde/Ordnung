@@ -318,7 +318,19 @@ def test_language_preference(client: TestClient):
     assert client.get("/api/me").json()["language"] == "it"
     assert client.put("/api/me/prefs", json={"language": "xx"}).status_code == 400
     client.put("/api/me/prefs", json={"tree_open": ["Banken"]})          # tree state keeps the language
-    assert client.get("/api/me/prefs").json() == {"tree_open": ["Banken"], "language": "it", "stamps": []}
+    assert client.get("/api/me/prefs").json() == {"tree_open": ["Banken"], "language": "it", "accent": "", "stamps": []}
+
+
+def test_the_colour_of_the_look_follows_the_account(client: TestClient):
+    login(client, "oliver", "geheim123")
+    assert client.get("/api/me").json()["accent"] == ""
+    assert client.put("/api/me/prefs", json={"accent": "lagune"}).json()["accent"] == "lagune"
+    assert client.get("/api/me").json()["accent"] == "lagune"
+    assert client.put("/api/me/prefs", json={"accent": "pink"}).status_code == 400       # only the colours of palette.css
+    assert client.get("/api/me/prefs").json()["accent"] == "lagune"
+    client.put("/api/me/prefs", json={"language": "en"})                                  # the language keeps the colour
+    assert client.get("/api/me/prefs").json()["accent"] == "lagune"
+    assert client.put("/api/me/prefs", json={"accent": ""}).json()["accent"] == ""
 
 
 def test_text_errors_list_and_retry(client: TestClient):

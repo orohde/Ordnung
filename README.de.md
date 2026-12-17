@@ -33,6 +33,7 @@ Die meisten Dokumentenverwaltungen bauen auf Tags und Filter. Das ist mächtig, 
 - **REST-API** für alles, was die Oberfläche kann: benannte Schlüssel (lesen oder lesen und schreiben) unter *Einstellungen → Verbindungen*, Anleitung in [docs/api.md](docs/api.md), alle Endpunkte ausprobierbar unter `/api/docs`.
 - **Für KI-Assistenten (MCP):** Unter `/api/mcp` kann ein Assistent wie Claude suchen, Dokumente lesen und – mit Schreibrecht – Tags setzen, umbenennen, verschieben und den Posteingang einsortieren. Einschalten unter *Einstellungen → Verbindungen*, bei frischer Installation aus.
 - **Umzug aus Paperless-ngx** mit einem Import-Planer.
+- **Deine Farbe.** Jedes Konto wählt seine Akzentfarbe unter *Einstellungen → Allgemein* – Mandarine als Vorgabe, neun weitere zur Wahl, gleich in allen Programmen der [Familien-Suite](https://worldgate.de/familie/).
 
 <table>
 <tr><td><img src="docs/screenshots/de/04-posteingang.jpg" alt="Posteingang mit Ordnervorschlag"></td><td><img src="docs/screenshots/de/06-editor.jpg" alt="PDF-Editor mit Stempel und Unterschrift"></td></tr>
