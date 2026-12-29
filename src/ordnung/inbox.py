@@ -734,6 +734,8 @@ class InboxService:
                     tmp.write_bytes(data)
                 else:
                     shutil.copyfile(src, tmp)
+                if sha256_file(tmp) != sha:         # still being written, or a bad copy: nothing goes into the archive
+                    raise InboxError("file changed – please reload")
                 os.chmod(tmp, 0o664)
                 _makedirs(target_dir, archive)
                 os.replace(tmp, dest)
@@ -795,7 +797,11 @@ class InboxService:
         try:
             dest.parent.mkdir(parents=True, exist_ok=True)
             if dest.exists():
-                dest = dest.with_name(f"{dest.stem}_{row['sha256'][:6]}{dest.suffix}")
+                plain, n = dest, 1
+                dest = plain.with_name(f"{plain.stem}_{row['sha256'][:6]}{plain.suffix}")
+                while dest.exists() and sha256_file(dest) != row["sha256"]:      # never over another document
+                    n += 1
+                    dest = plain.with_name(f"{plain.stem}_{row['sha256'][:6]}_{n}{plain.suffix}")
             os.replace(src, dest)
             if inbox.after_import == "delete":
                 os.utime(dest)          # the waiting period starts now, not at scan time

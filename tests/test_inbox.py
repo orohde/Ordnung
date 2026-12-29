@@ -1,5 +1,5 @@
-import hashlib
 import functools
+import hashlib
 import os
 import time
 from pathlib import Path
@@ -321,6 +321,39 @@ def _file_one(app, c, inbox, fresh, text, name, extra=None):
                                                          "title": name[:-4], "date": "2026-11-01", **(extra or {})})
     assert res.status_code == 200, res.text
     return f, res.json()
+
+
+def test_parked_originals_never_overwrite_each_other(env):
+    app, c, inbox, fresh = env
+    c.post("/api/storage/switch", json={"archive_path": str(fresh)})
+    add_inbox(c, inbox, area="oliver", after_import="move")
+    done, new = inbox / "_importiert", make_pdf("Neuer Brief")
+    other = f"scan_{hashlib.sha256(new).hexdigest()[:6]}"
+    done.mkdir()
+    (done / "scan.pdf").write_bytes(b"eins")
+    (done / f"{other}.pdf").write_bytes(b"zwei")
+    _, body = _file_one(app, c, inbox, fresh, "Neuer Brief", "scan.pdf")
+    assert body["moved"]
+    assert {p.name: p.read_bytes() for p in done.iterdir()} == {
+        "scan.pdf": b"eins", f"{other}.pdf": b"zwei", f"{other}_2.pdf": new}
+
+
+def test_file_that_changes_while_it_is_copied_stays_in_the_inbox(env, monkeypatch):
+    app, c, inbox, fresh = env
+    c.post("/api/storage/switch", json={"archive_path": str(fresh)})
+    add_inbox(c, inbox, area="oliver", after_import="move")
+    f = inbox / "brief.pdf"
+    f.write_bytes(make_pdf("Ganzer Brief"))
+    settle(f)
+    process(app)
+    key = c.get("/api/inbox").json()["items"][0]["key"]
+    body = {"area": "oliver", "folder": "Post", "title": "Brief", "date": "2026-11-01"}
+    with monkeypatch.context() as m:
+        m.setattr("ordnung.inbox.shutil.copyfile", lambda src, dst: Path(dst).write_bytes(b"%PDF-halb"))
+        res = c.post(f"/api/inbox/{key}/file", json=body)
+    assert res.status_code >= 400 and "file changed" in res.json()["detail"]
+    assert f.is_file() and not list(fresh.rglob("*Brief*")) and not list((fresh / ".ordnung-tmp").iterdir())
+    assert c.post(f"/api/inbox/{key}/file", json=body).status_code == 200
 
 
 def test_delete_after_verified_copy(env):
