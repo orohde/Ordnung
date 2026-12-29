@@ -124,3 +124,19 @@ def test_stamp_templates_follow_the_account(client: TestClient):
         assert client.put("/api/me/prefs", json={"stamps": [{"text": "x", **bad}]}).status_code == 400, bad
     assert client.put("/api/me/prefs", json={"stamps": [{"text": "x", "color": "pink"}]}).status_code == 400
     assert client.put("/api/me/prefs", json={"stamps": [{"text": ""}]}).status_code == 400
+
+
+def test_removed_pages_take_their_text_along(client: TestClient):
+    """``fresh_text``: the old text (with the removed page) is not carried over, the worker reads the new file."""
+    login(client, "oliver", "geheim123")
+    doc = _doc(client, "kontoauszug")
+    first = client.post(f"/api/documents/{doc['id']}/edited", json={
+        "pdf": base64.b64encode(make_pdf("Seite eins und Seite zwei")).decode(), "title": doc["title"],
+        "text": "Vermerk auf Seite eins", "replace": True})
+    assert first.status_code == 201, first.text
+    assert "Vermerk auf Seite eins" in client.get(f"/api/documents/{first.json()['id']}/text").text
+    res = client.post(f"/api/documents/{first.json()['id']}/edited", json={
+        "pdf": base64.b64encode(make_pdf("Nur noch Seite zwei")).decode(), "title": doc["title"],
+        "text": "wird nicht gebraucht", "replace": True, "fresh_text": True})
+    assert res.status_code == 201, res.text
+    assert "Vermerk auf Seite eins" not in client.get(f"/api/documents/{res.json()['id']}/text").text

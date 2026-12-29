@@ -22,6 +22,7 @@ const I18N = {
     'pv.share': 'Teilen', 'pv.share.tip': 'Weiterleiten, drucken oder sichern – über das Teilen-Menü des Geräts',
     'pv.share.again': 'Jetzt teilen', 'pv.share.fail': 'Teilen ging nicht: {err}', 'pv.print': 'Drucken',
     'pv.none': 'Für diesen Dateityp gibt es keine Vorschau.',
+    'pv.loading': 'Lade Seiten …', 'pv.page': 'Seite {n} von {total}', 'pv.pages': '{n} Seiten',
     'pv.bottom': 'Lesebereich unten anzeigen', 'pv.right': 'Lesebereich rechts anzeigen',
     'pv.lay.bottom': 'Unten', 'pv.lay.right': 'Rechts', 'pv.trash': 'Löschen', 'pv.meta': 'Titel und Datum ändern', 'pv.gofolder': 'Im Ordnerbaum zeigen',
     'mp.title': 'Mappen', 'mp.new': 'Neue Mappe', 'mp.new.q': 'Name der neuen Mappe (z. B. Steuererklärung 2026):',
@@ -94,7 +95,7 @@ const I18N = {
     "gen.accent.sand": "Sand",
     "gen.accent.schiefer": "Schiefer",
     "acc.pw": "Passwort",
-    "acc.new.hint": "Mindestens zwölf Zeichen. Andere Geräte werden danach abgemeldet.",
+    "acc.new.hint": "Mindestlänge: {min} Zeichen. Andere Geräte werden danach abgemeldet.",
     "st.archive.q": "Archivordner auf {path} umstellen? Ordnung! liest danach diesen Ordner ein.",
     "st.ref.q": "Lernbestand auf {path} umstellen?",
     "ml.auth.label": "Gefälschte Absender ablehnen",
@@ -378,10 +379,10 @@ const I18N = {
     "setup.intro": "Willkommen! Noch gibt es kein Konto. Lege jetzt den ersten Administrator an – weitere Konten folgen später unter Einstellungen → Benutzer.",
     "setup.name": "Anzeigename",
     "setup.pass2": "Passwort wiederholen",
-    "setup.hint": "Mindestens 12 Zeichen. Den zweiten Faktor richtest du danach unter Mein Konto ein.",
+    "setup.hint": "Mindestens 8 Zeichen. Ist die App aus dem Internet erreichbar, nimm lieber ein längeres und richte danach unter Mein Konto den zweiten Faktor ein.",
     "setup.submit": "Konto anlegen",
     "setup.mismatch": "Die beiden Passwörter sind nicht gleich.",
-    "setup.short": "Das Passwort braucht mindestens 12 Zeichen.",
+    "setup.short": "Das Passwort ist zu kurz (mindestens {min} Zeichen).",
     "setup.badname": "Benutzername: nur Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
     "setup.outside": "Die Ersteinrichtung geht nur aus dem Heimnetz. Öffne Ordnung! zu Hause oder über das VPN.",
     "setup.done": "Es gibt schon ein Konto – bitte anmelden.",
@@ -448,6 +449,8 @@ const I18N = {
     "sec.ext.hint": "Konten ohne zweiten Faktor können sich dann nur noch im Heimnetz anmelden. Einschalten lässt sich das erst, wenn dein eigenes Konto einen hat.",
     "sec.int": "Zweiten Faktor auch im Heimnetz verlangen",
     "sec.int.hint": "Sonst reicht zu Hause das Passwort. Von außen fragt Ordnung! immer nach dem Code, wenn ein Konto einen zweiten Faktor hat.",
+    "sec.min": "Mindestlänge für Passwörter",
+    "sec.min.hint": "Gilt für neue Passwörter, bestehende bleiben gültig. Ist Ordnung! aus dem Internet erreichbar, sind lange Passwörter und ein zweiter Faktor ratsam.",
     "sec.without": "Noch ohne zweiten Faktor: {names}. Diese Konten kommen dann nur noch im Heimnetz hinein.",
     "sec.ntfy": "Benachrichtigungen per ntfy",
     "sec.url": "Topic-Adresse",
@@ -501,7 +504,6 @@ const I18N = {
     "err.set up your own second factor first": "Richte zuerst für dein eigenes Konto den zweiten Faktor ein, sonst sperrst du dich von außen aus.",
     "err.ntfy address must start with http:// or https://": "Die ntfy-Adresse muss mit http:// oder https:// beginnen.",
     "err.cross-site request refused": "Anfrage von einer fremden Seite abgelehnt.",
-    "err.password too short (min. 12)": "Das Passwort braucht mindestens 12 Zeichen.",
     "err.only for personal accounts": "Das geht nur mit einem persönlichen Konto.",
     "err.not configured": "Erst eine Topic-Adresse eintragen und speichern.",
     'usr.new': 'Neuer Benutzer', 'usr.edit': 'Benutzer {name} bearbeiten', 'usr.name': 'Benutzer',
@@ -597,6 +599,7 @@ const I18N = {
     'pv.share': 'Share', 'pv.share.tip': 'Forward, print or save – through the device’s share menu',
     'pv.share.again': 'Share now', 'pv.share.fail': 'Sharing failed: {err}', 'pv.print': 'Print',
     'pv.none': 'No preview for this file type.',
+    'pv.loading': 'Loading pages …', 'pv.page': 'Page {n} of {total}', 'pv.pages': '{n} pages',
     'pv.bottom': 'Show reading pane below', 'pv.right': 'Show reading pane on the right',
     'pv.lay.bottom': 'Below', 'pv.lay.right': 'Right', 'pv.trash': 'Delete', 'pv.meta': 'Change title and date', 'pv.gofolder': 'Show in the folder tree',
     'mp.title': 'Collections', 'mp.new': 'New collection', 'mp.new.q': 'Name of the new collection (e.g. Tax return 2026):',
@@ -669,7 +672,7 @@ const I18N = {
     "gen.accent.sand": "Sand",
     "gen.accent.schiefer": "Slate",
     "acc.pw": "Password",
-    "acc.new.hint": "At least twelve characters. Other devices are signed out afterwards.",
+    "acc.new.hint": "Minimum length: {min} characters. Other devices are signed out afterwards.",
     "st.archive.q": "Switch the archive folder to {path}? Ordnung! then reads that folder.",
     "st.ref.q": "Switch the learning set to {path}?",
     "ml.auth.label": "Refuse forged senders",
@@ -952,10 +955,10 @@ const I18N = {
     "setup.intro": "Welcome! There is no account yet. Create the first administrator now – more accounts follow later under Settings → Users.",
     "setup.name": "Display name",
     "setup.pass2": "Repeat password",
-    "setup.hint": "At least 12 characters. Set up the second factor afterwards under My account.",
+    "setup.hint": "At least 8 characters. If the app can be reached from the internet, choose a longer one and set up the second factor afterwards under My account.",
     "setup.submit": "Create account",
     "setup.mismatch": "The two passwords differ.",
-    "setup.short": "The password needs at least 12 characters.",
+    "setup.short": "The password is too short (minimum length: {min}).",
     "setup.badname": "User name: lowercase letters, digits, dot, hyphen and underscore only.",
     "setup.outside": "The first setup only works from the home network. Open Ordnung! at home or through the VPN.",
     "setup.done": "There is an account already – please sign in.",
@@ -1022,6 +1025,8 @@ const I18N = {
     "sec.ext.hint": "Accounts without a second factor can then sign in only from the home network. This can only be turned on once your own account has one.",
     "sec.int": "Ask for the second factor at home too",
     "sec.int.hint": "Otherwise the password is enough at home. From outside, Ordnung! always asks for the code if an account has a second factor.",
+    "sec.min": "Minimum password length",
+    "sec.min.hint": "Applies to new passwords, existing ones stay valid. If Ordnung! can be reached from the internet, long passwords and a second factor are a good idea.",
     "sec.without": "Still without a second factor: {names}. These accounts will then only get in from the home network.",
     "sec.ntfy": "Notifications via ntfy",
     "sec.url": "Topic address",
@@ -1075,7 +1080,6 @@ const I18N = {
     "err.set up your own second factor first": "Set up the second factor for your own account first, or you would lock yourself out from outside.",
     "err.ntfy address must start with http:// or https://": "The ntfy address must start with http:// or https://.",
     "err.cross-site request refused": "Request from a foreign page refused.",
-    "err.password too short (min. 12)": "The password needs at least 12 characters.",
     "err.only for personal accounts": "This only works with a personal account.",
     "err.not configured": "Enter a topic address and save first.",
     'usr.new': 'New user', 'usr.edit': 'Edit user {name}', 'usr.name': 'User',
@@ -1187,8 +1191,15 @@ let LANG = (() => {
   const nav = (navigator.language || 'de').slice(0, 2).toLowerCase();
   return LANGS.includes(nav) ? nav : 'en';
 })();
+let PW_MIN = 8;          // shortest new password, set under Settings → Security; fills {min} in every text
 const t = (key, vars = {}) =>
-  ((I18N[LANG] || {})[key] || (LANG !== 'de' && I18N.en[key]) || I18N.de[key] || key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  ((I18N[LANG] || {})[key] || (LANG !== 'de' && I18N.en[key]) || I18N.de[key] || key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? (k === 'min' ? PW_MIN : ''));
+
+function passwordRule(min) {
+  PW_MIN = min;
+  for (const id of ['pw-new', 'usr-pass']) $(id).minLength = min;
+  $('pw-hint').textContent = t('acc.new.hint');
+}
 
 function applyI18n() {
   document.documentElement.lang = LANG;
@@ -1271,6 +1282,7 @@ const areaLabel = name => {
 const highlight = s => esc(s).replace(/\x02/g, '<mark>').replace(/\x03/g, '</mark>');
 const errText = e => {
   const k = 'err.' + e.message;
+  if (e.message.startsWith('password too short')) return t('setup.short');
   if (I18N[LANG][k]) return t(k);
   const m = /^unknown model: (.+)$/.exec(e.message);
   if (m) return t('err.unknown model', { model: m[1] });
@@ -1364,6 +1376,7 @@ async function showApp() {
   $('view-login').hidden = true;
   $('view-app').hidden = false;
   State.me = await api('me');
+  passwordRule(State.me.min_password);
   if (LANGS.includes(State.me.language) && State.me.language !== LANG) {
     store.set('lang', State.me.language);       // the account's language wins
     if (store.get('lang', null) === State.me.language) { location.reload(); return; }
@@ -1922,13 +1935,97 @@ function openPreview(doc) {
   $('pv-meta').hidden = !canWrite(doc);
   $('pv-meta-form').hidden = true;
   const body = $('pv-body');
-  if (doc.ext === 'pdf') body.innerHTML = `<iframe src="${url}#view=FitH" title="${esc(doc.title)}"></iframe>`;
+  pdfPagesClose(body);
+  $('preview').hidden = false;                       // first: the pages are drawn as wide as the box is
+  $('split-preview').hidden = false;
+  if (doc.ext === 'pdf') showPdf(body, url, doc.title);
   else if (['png', 'jpg', 'jpeg'].includes(doc.ext)) body.innerHTML = `<img src="${url}" alt="${esc(doc.title)}">`;
   else body.innerHTML = `<p class="preview__none">${esc(t('pv.none'))}</p>`;
-  $('preview').hidden = false;
-  $('split-preview').hidden = false;
   felderShow(doc);
   renderList();
+}
+
+// ---------------------------------------------------------- PDF pages
+// Phones and tablets show only the first page of a PDF inside a frame (Safari) or none at all (Chrome on
+// Android). There the pages are drawn with pdf.js, one below the other; a computer keeps its own viewer.
+
+const pdfNeedsPages = () => /iPhone|iPad|iPod|Android/.test(navigator.userAgent)
+  || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))        // an iPad calls itself a Mac
+  || matchMedia('(hover: none) and (pointer: coarse)').matches;
+
+function showPdf(box, url, title) {
+  if (pdfNeedsPages()) pdfPages(box, url, title);
+  else box.innerHTML = `<iframe src="${url}#view=FitH" title="${esc(title)}"></iframe>`;
+}
+
+function pdfPagesClose(box) {
+  const st = box._pdf;
+  if (!st) return;
+  box._pdf = null;
+  st.obs?.disconnect();
+  st.pdf?.destroy();
+  box.classList.remove('pdf-pages');
+}
+
+async function pdfPages(box, url, title) {
+  pdfPagesClose(box);
+  const st = box._pdf = {};
+  const frame = () => { pdfPagesClose(box); box.innerHTML = `<iframe src="${url}#view=FitH" title="${esc(title)}"></iframe>`; };
+  box.classList.add('pdf-pages');
+  box.innerHTML = `<p class="preview__none">${esc(t('pv.loading'))}</p>`;
+  try {
+    if (!window.pdfjsLib) {
+      window.pdfjsLib = await import('./vendor/pdfjs/pdf.min.mjs');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.mjs';
+    }
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+    const pdf = await pdfjsLib.getDocument({
+      data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false,
+      standardFontDataUrl: new URL('vendor/pdfjs/standard_fonts/', location.href).href,
+    }).promise;
+    if (box._pdf !== st) { pdf.destroy(); return; }             // another document was opened meanwhile
+    st.pdf = pdf;
+    box.innerHTML = '';
+    const width = Math.max(200, box.clientWidth - 16);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);       // sharp enough, and a long letter still fits into memory
+    const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
+    // a page is drawn when it comes near and let go when it is far away again
+    st.obs = new IntersectionObserver(entries => entries.forEach(async en => {
+      const slot = en.target;
+      if (!en.isIntersecting) { slot.replaceChildren(); slot._drawn = false; return; }
+      if (slot._drawn) return;
+      slot._drawn = true;
+      try {
+        const page = await pdf.getPage(slot._n);
+        const vp = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width });
+        slot.style.aspectRatio = `${vp.width} / ${vp.height}`;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(vp.width * dpr);
+        canvas.height = Math.floor(vp.height * dpr);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+        if (box._pdf === st && slot._drawn) slot.replaceChildren(canvas);
+      } catch (e) { slot._drawn = false; }
+    }), { root: box, rootMargin: '150% 0px' });
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const slot = document.createElement('div');
+      slot.className = 'pdf-page';
+      slot._n = n;
+      slot.style.aspectRatio = `${first.width} / ${first.height}`;
+      slot.setAttribute('role', 'img');
+      slot.setAttribute('aria-label', t('pv.page', { n, total: pdf.numPages }));
+      box.appendChild(slot);
+      st.obs.observe(slot);
+    }
+    if (pdf.numPages > 1) {
+      const count = document.createElement('p');
+      count.className = 'pdf-count';
+      count.textContent = t('pv.pages', { n: pdf.numPages });
+      box.prepend(count);
+    }
+  } catch (e) {
+    if (box._pdf === st) frame();                              // as before
+  }
 }
 
 // -------------------------------------------------------------- fields
@@ -2235,6 +2332,7 @@ function closePreview() {
   Fld.doc = null;
   $('preview').hidden = true;
   $('split-preview').hidden = true;
+  pdfPagesClose($('pv-body'));
   $('pv-body').innerHTML = '';
   renderList();
 }
@@ -2298,6 +2396,7 @@ function route() {
   const other = inSettings || !!r || imp || ib || trash || doppel || start;
   $('archive-toolbar').hidden = other;
   $('archive-layout').hidden = other;
+  if (other) $('tree-panel').classList.remove('is-open');   // not waiting open behind another page
   if (!ib) clearTimeout(Inb.timer);
   if (ib) { openInbox(); return; }
   if (start) { loadStart(); return; }
@@ -2501,6 +2600,7 @@ async function loadAccountSecurity() {
   if (State.me.name === 'api') { $('mfa-card').hidden = true; return; }
   if (!$('mfa-codes').hidden || !$('mfa-setup').hidden) { loadSessions(); return; }   // mid-setup: keep it
   State.me = await api('me');
+  passwordRule(State.me.min_password);
   $('mfa-state').textContent = State.me.totp
     ? t('mfa.state.on', { n: State.me.recovery_left }) : t('mfa.state.off');
   mfaView(State.me.totp ? 'on' : 'off');
@@ -2683,6 +2783,8 @@ async function loadSecurity() {
   $('sec-nets-here').textContent = t('sec.nets.here', { ip: security.client_ip, where: t(State.me.external ? 'sec.nets.out' : 'sec.nets.in') });
   $('sec-ext').checked = security.require_2fa_external;
   $('sec-int').checked = security.require_2fa_internal;
+  $('sec-min').value = security.min_password;
+  passwordRule(security.min_password);
   $('sec-url').value = security.ntfy_url;
   $('sec-token').value = '';
   $('sec-token').placeholder = security.has_ntfy_token ? t('sec.token.set') : 'tk_…';
@@ -2713,6 +2815,7 @@ async function saveSecurity(extra = {}) {
     internal_networks: $('sec-nets').value.trim(),
     require_2fa_external: $('sec-ext').checked,
     require_2fa_internal: $('sec-int').checked,
+    min_password: Number($('sec-min').value),
     ntfy_url: $('sec-url').value.trim(),
     notify_external_login: $('sec-n-ext').checked,
     notify_lockout: $('sec-n-lock').checked,
@@ -3864,7 +3967,8 @@ function showItem(it) {
 
   const url = `api/inbox/${it.key}/file`;
   const pv = $('ib-preview');
-  if (it.ext === 'pdf') pv.innerHTML = `<iframe src="${url}#view=FitH" title="${esc(it.name)}"></iframe>`;
+  pdfPagesClose(pv);
+  if (it.ext === 'pdf') showPdf(pv, url, it.name);
   else if (['png', 'jpg', 'jpeg'].includes(it.ext)) pv.innerHTML = `<img src="${url}" alt="${esc(it.name)}">`;
   else pv.innerHTML = `<p class="preview__none">${esc(t('pv.none'))}</p>`;
   inboxStampShow(it);
@@ -4471,7 +4575,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('mappe-new').addEventListener('click', newMappe);
   initSteuer();
   initAufstellung();
-  $('btn-tree').addEventListener('click', () => $('tree-panel').classList.toggle('is-open'));
+  $('btn-tree').addEventListener('click', () => {
+    // the folders belong to the archive: from the start page, the inbox … the button leads there and opens them
+    if ($('archive-layout').hidden) { $('tree-panel').classList.add('is-open'); location.hash = '#/'; return; }
+    $('tree-panel').classList.toggle('is-open');
+  });
   $('tree-expand').addEventListener('click', () => setAllOpen(true));
   $('tree-collapse').addEventListener('click', () => setAllOpen(false));
   $('tree-newfolder').addEventListener('click', () => newFolderIn(isAlt(State.folder) || State.mappe ? '' : State.folder));

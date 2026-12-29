@@ -10,11 +10,14 @@ Object.assign(I18N.de, {
   'ed.sign': 'Unterschrift', 'ed.save': 'Speichern …', 'ed.zoomin': 'Größer', 'ed.zoomout': 'Kleiner',
   'ed.stamp': 'Stempel', 'pv.dup': 'Duplizieren', 'pv.stamp': 'Stempeln',
   'ib.stamp.note': 'Gestempelt mit {what} – kommt beim Ablegen so ins Archiv.', 'ib.stamp.undo': 'Stempel entfernen',
-  'ed.hint': 'Felder direkt ausfüllen. Für Text, Haken, Datum, Stempel oder Unterschrift oben wählen und auf die Seite tippen.',
+  'ed.hint': 'Felder direkt ausfüllen. Für Text, Haken, Datum, Stempel oder Unterschrift oben wählen und auf die Seite tippen. Seiten lassen sich über die Leiste darüber drehen oder löschen.',
   'ed.hint.copy': 'Kopie: Beim Speichern entsteht ein zweites Dokument, das Original bleibt.',
   'ed.hint.place': 'Auf die Stelle tippen, wo es hin soll. Esc bricht ab.',
   'ed.loading': 'Lade PDF …', 'ed.fields': '{n} Formularfelder',
   'ed.del': 'Entfernen', 'ed.move': 'Verschieben', 'ed.size': 'Größe ändern',
+  'ed.pg': 'Seite {n} von {total}', 'ed.pg.left': 'Nach links drehen', 'ed.pg.right': 'Nach rechts drehen',
+  'ed.pg.del': 'Seite löschen', 'ed.pg.gone': 'Seite {n} wird beim Speichern gelöscht.', 'ed.pg.back': 'Doch behalten',
+  'ed.pg.last': 'Die letzte Seite muss bleiben.',
   'ed.leave': 'Änderungen verwerfen?',
   'ed.err.encrypted': 'Diese PDF ist geschützt und lässt sich nicht bearbeiten.',
   'ed.err.char': 'Das Zeichen „{c}“ kann Ordnung! nicht in die PDF schreiben.',
@@ -52,11 +55,14 @@ Object.assign(I18N.en, {
   'ed.sign': 'Signature', 'ed.save': 'Save …', 'ed.zoomin': 'Larger', 'ed.zoomout': 'Smaller',
   'ed.stamp': 'Stamp', 'pv.dup': 'Duplicate', 'pv.stamp': 'Stamp',
   'ib.stamp.note': 'Stamped with {what} – filed into the archive like this.', 'ib.stamp.undo': 'Remove stamp',
-  'ed.hint': 'Fill in fields directly. For text, ticks, date, stamp or signature pick a tool above and tap the page.',
+  'ed.hint': 'Fill in fields directly. For text, ticks, date, stamp or signature pick a tool above and tap the page. The bar above a page rotates or deletes it.',
   'ed.hint.copy': 'Copy: saving adds a second document, the original stays.',
   'ed.hint.place': 'Tap where it should go. Esc cancels.',
   'ed.loading': 'Loading PDF …', 'ed.fields': '{n} form fields',
   'ed.del': 'Remove', 'ed.move': 'Move', 'ed.size': 'Resize',
+  'ed.pg': 'Page {n} of {total}', 'ed.pg.left': 'Rotate left', 'ed.pg.right': 'Rotate right',
+  'ed.pg.del': 'Delete page', 'ed.pg.gone': 'Page {n} will be deleted on saving.', 'ed.pg.back': 'Keep it',
+  'ed.pg.last': 'The last page has to stay.',
   'ed.leave': 'Discard changes?',
   'ed.err.encrypted': 'This PDF is protected and cannot be edited.',
   'ed.err.char': 'Ordnung! cannot write the character “{c}” into the PDF.',
@@ -90,7 +96,8 @@ Object.assign(I18N.en, {
 });
 
 const Ed = {
-  doc: null, bytes: null, pdf: null, pages: [],   // pages: [{vp1, el, layer, rotation}]
+  doc: null, bytes: null, pdf: null, pages: [],   // pages: [{n, page, vp1, vp, el, layer}]
+  ops: {},                                         // page number → {turn: 0|90|180|270, gone}: turned or taken out
   scale: 1, tool: null, items: [], fields: [], sel: null, seq: 0, sigImg: null, sigBytes: null,
   mode: 'replace',                                 // 'replace' | 'copy'
 };
@@ -114,12 +121,17 @@ async function loadPdfLibs() {
   }
 }
 
+const edOp = n => Ed.ops[n] || (Ed.ops[n] = { turn: 0, gone: false });
+const edGone = n => !!Ed.ops[n]?.gone;
+const edLive = () => Ed.items.filter(i => !edGone(i.page));          // what is on a page that stays
+
 function edDirty() {
-  return Ed.items.length > 0 || Ed.fields.some(f => fieldValue(f) !== f.initial);
+  return Ed.items.length > 0 || Ed.fields.some(f => fieldValue(f) !== f.initial)
+    || Object.values(Ed.ops).some(o => o.turn || o.gone);
 }
 
 async function openEditor(doc, mode = 'replace') {
-  Object.assign(Ed, { doc, mode, items: [], fields: [], sel: null, tool: null, pages: [] });
+  Object.assign(Ed, { doc, mode, items: [], fields: [], sel: null, tool: null, pages: [], ops: {} });
   $('editor').hidden = false;
   document.body.classList.add('editing');
   $('ed-title').textContent = doc.title;
@@ -155,7 +167,7 @@ function closeEditor(force = false) {
   document.body.classList.remove('editing');
   $('ed-pages').innerHTML = '';
   if (Ed.pdf) Ed.pdf.destroy();
-  Object.assign(Ed, { pdf: null, bytes: null, items: [], fields: [], pages: [] });
+  Object.assign(Ed, { pdf: null, bytes: null, items: [], fields: [], pages: [], ops: {} });
 }
 
 function edHint() {
@@ -172,32 +184,15 @@ async function edRender(first = false) {
   const host = $('ed-pages');
   host.innerHTML = '';
   Ed.pages = [];
-  const dpr = window.devicePixelRatio || 1;
   const fields = [];
   for (let n = 1; n <= Ed.pdf.numPages; n++) {
     const page = await Ed.pdf.getPage(n);
-    const vp1 = page.getViewport({ scale: 1 });
-    const vp = page.getViewport({ scale: Ed.scale });
     const el = document.createElement('div');
     el.className = 'ed-page';
-    el.style.width = vp.width + 'px';
-    el.style.height = vp.height + 'px';
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.floor(vp.width * dpr);
-    canvas.height = Math.floor(vp.height * dpr);
-    el.appendChild(canvas);
-    const layer = document.createElement('div');
-    layer.className = 'ed-layer';
-    el.appendChild(layer);
     host.appendChild(el);
-    const info = { n, page, vp1, el, layer };
+    const info = { n, page, el };
     Ed.pages.push(info);
-    layer.addEventListener('pointerdown', e => edPlace(e, info));
-    await page.render({
-      canvasContext: canvas.getContext('2d'), viewport: vp,
-      transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null,
-      annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS,
-    }).promise;
+    await edPaint(info);
     if (first) {
       const annots = await page.getAnnotations({ intent: 'display' });
       for (const a of annots) {
@@ -216,8 +211,97 @@ async function edRender(first = false) {
   Ed.fields.forEach((f, i) => edFieldInput(f, keep ? keep[i] : undefined));
   if (first) Ed.fields.forEach(f => { f.initial = fieldValue(f); });
   Ed.items.forEach(edDrawItem);
+  edBars();
   edHint();
   if (first && Ed.fields.length) $('ed-hint').textContent = t('ed.hint') + ' ' + t('ed.fields', { n: Ed.fields.length });
+}
+
+// one page: the picture, the layer for fields and own items, and the bar that turns or removes it
+async function edPaint(info) {
+  const { page, el, n } = info, op = edOp(n);
+  const rotation = (page.rotate + op.turn) % 360;
+  info.vp1 = page.getViewport({ scale: 1, rotation });
+  const vp = info.vp = page.getViewport({ scale: Ed.scale, rotation });
+  info.task?.cancel();
+  el.innerHTML = '';
+  el.classList.toggle('is-gone', op.gone);
+  el.style.width = vp.width + 'px';
+  el.style.height = op.gone ? '' : vp.height + 'px';
+  const dpr = window.devicePixelRatio || 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(vp.width * dpr);
+  canvas.height = Math.floor(vp.height * dpr);
+  el.appendChild(canvas);
+  const layer = info.layer = document.createElement('div');
+  layer.className = 'ed-layer';
+  el.appendChild(layer);
+  layer.addEventListener('pointerdown', e => edPlace(e, info));
+  const total = Ed.pdf.numPages;
+  const bar = document.createElement('div');
+  bar.className = 'ed-pagebar';
+  bar.innerHTML = op.gone
+    ? `<span>${esc(t('ed.pg.gone', { n }))}</span><button type="button" class="fd-button ed-pg-back">${esc(t('ed.pg.back'))}</button>`
+    : `<span>${esc(t('ed.pg', { n, total }))}</span><span class="ed-pagebar__btns">` +
+      `<button type="button" class="fd-button fd-button--transparent ed-pg-left" title="${esc(t('ed.pg.left'))}" aria-label="${esc(t('ed.pg.left'))}">↺</button>` +
+      `<button type="button" class="fd-button fd-button--transparent ed-pg-right" title="${esc(t('ed.pg.right'))}" aria-label="${esc(t('ed.pg.right'))}">↻</button>` +
+      `<button type="button" class="fd-button fd-button--transparent ed-pg-del" title="${esc(t('ed.pg.del'))}" aria-label="${esc(t('ed.pg.del'))}">✕</button></span>`;
+  el.appendChild(bar);
+  bar.querySelector('.ed-pg-left')?.addEventListener('click', () => edTurn(info, 270));
+  bar.querySelector('.ed-pg-right')?.addEventListener('click', () => edTurn(info, 90));
+  bar.querySelector('.ed-pg-del')?.addEventListener('click', () => edPageGone(info, true));
+  bar.querySelector('.ed-pg-back')?.addEventListener('click', () => edPageGone(info, false));
+  if (op.gone) return;
+  const task = info.task = page.render({
+    canvasContext: canvas.getContext('2d'), viewport: vp,
+    transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null,
+    annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS,
+  });
+  try { await task.promise; } catch (e) { if (e?.name !== 'RenderingCancelledException') throw e; }
+  if (info.task === task) info.task = null;
+}
+
+// the last page that stays cannot be removed
+function edBars() {
+  const one = Ed.pages.filter(p => !edGone(p.n)).length <= 1;
+  document.querySelectorAll('#ed-pages .ed-pg-del').forEach(b => {
+    b.disabled = one;
+    b.title = t(one ? 'ed.pg.last' : 'ed.pg.del');
+  });
+}
+
+// paint one page anew and put back what lies on it (fields keep what was typed)
+async function edRepaint(info) {
+  const keep = Ed.fields.map(f => fieldValue(f));
+  await edPaint(info);
+  Ed.fields.forEach((f, i) => { if (f.page === info.n) edFieldInput(f, keep[i]); });
+  Ed.items.filter(i => i.page === info.n).forEach(edDrawItem);
+  edBars();
+}
+
+async function edTurn(info, by) {
+  const op = edOp(info.n), old = info.vp1;
+  // own items stay on their spot of the paper and upright on the screen: their middle goes along
+  const mids = Ed.items.filter(i => i.page === info.n).map(item => {
+    const mid = item.type === 'stamp';
+    const w = mid ? 0 : (item.w ?? (item.el ? item.el.offsetWidth / Ed.scale : 0));
+    const h = mid ? 0 : (item.h ?? (item.el ? item.el.offsetHeight / Ed.scale : 0));
+    return { item, w, h, at: old.convertToPdfPoint(item.x + w / 2, item.y + h / 2) };
+  });
+  op.turn = (op.turn + by) % 360;
+  info.vp1 = info.page.getViewport({ scale: 1, rotation: (info.page.rotate + op.turn) % 360 });
+  for (const { item, w, h, at } of mids) {
+    const [x, y] = info.vp1.convertToViewportPoint(at[0], at[1]);
+    item.x = Math.max(0, Math.min(info.vp1.width - 4, x - w / 2));
+    item.y = Math.max(0, Math.min(info.vp1.height - 4, y - h / 2));
+  }
+  await edRepaint(info);
+}
+
+async function edPageGone(info, gone) {
+  if (gone && Ed.pages.filter(p => !edGone(p.n)).length <= 1) return;
+  edOp(info.n).gone = gone;
+  if (gone && Ed.sel?.page === info.n) edSelect(null);
+  await edRepaint(info);
 }
 
 function edFieldKind(a) {
@@ -229,8 +313,7 @@ function edFieldKind(a) {
 
 function edFieldInput(f, keep) {
   const info = Ed.pages[f.page - 1];
-  const vp = info.page.getViewport({ scale: Ed.scale });
-  const [x1, y1, x2, y2] = vp.convertToViewportRectangle(f.rect);
+  const [x1, y1, x2, y2] = info.vp.convertToViewportRectangle(f.rect);
   const box = { left: Math.min(x1, x2), top: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
   let input;
   if (f.kind === 'text') {
@@ -527,8 +610,16 @@ async function edBuildPdf(flatten) {
   const { PDFDocument, StandardFonts, rgb, degrees } = PDFLib;
   const doc = await PDFDocument.load(Ed.bytes, { updateMetadata: false });
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  const changed = Ed.fields.filter(f => fieldValue(f) !== f.initial);
-  if (changed.length || flatten) {
+  const gone = Ed.pages.filter(p => edGone(p.n)).map(p => p.n);
+  // fields that only live on pages that go: out with them, or flattening looks for their page in vain
+  const lost = [...new Set(Ed.fields.filter(f => gone.includes(f.page)).map(f => f.name))]
+    .filter(name => Ed.fields.every(f => f.name !== name || gone.includes(f.page)));
+  if (lost.length) {
+    const form = doc.getForm();
+    for (const name of lost) { try { form.removeField(form.getField(name)); } catch (e) { console.warn('field', name, e); } }
+  }
+  const changed = Ed.fields.filter(f => !lost.includes(f.name) && fieldValue(f) !== f.initial);
+  if (changed.length || (flatten && Ed.fields.some(f => !lost.includes(f.name)))) {
     const form = doc.getForm();
     for (const name of new Set(changed.map(f => f.name))) {
       const group = Ed.fields.filter(f => f.name === name);
@@ -553,9 +644,14 @@ async function edBuildPdf(flatten) {
     if (flatten) form.flatten();
   }
   const pages = doc.getPages();
-  const sig = Ed.items.some(i => i.type === 'sign') ? await doc.embedPng(await edSigBytes()) : null;
-  const stampFonts = Ed.items.some(i => i.type === 'stamp') ? await stampEmbedFonts(doc) : null;
-  for (const item of Ed.items) {
+  const live = edLive();
+  const sig = live.some(i => i.type === 'sign') ? await doc.embedPng(await edSigBytes()) : null;
+  const stampFonts = live.some(i => i.type === 'stamp') ? await stampEmbedFonts(doc) : null;
+  for (const info of Ed.pages) {
+    const turn = edOp(info.n).turn;
+    if (turn && !edGone(info.n)) pages[info.n - 1].setRotation(degrees((info.page.rotate + turn) % 360));
+  }
+  for (const item of live) {
     const page = pages[item.page - 1];
     const vp1 = Ed.pages[item.page - 1].vp1;
     const pt = (x, y) => vp1.convertToPdfPoint(x, y);
@@ -583,6 +679,7 @@ async function edBuildPdf(flatten) {
         rotate });
     }
   }
+  gone.sort((a, b) => b - a).forEach(n => doc.removePage(n - 1));
   return doc.save({ updateFieldAppearances: false });
 }
 
@@ -598,7 +695,7 @@ function edCheckChars(text, font) {
   }
 }
 
-const edStampTags = () => [...new Set(Ed.items.filter(i => i.type === 'stamp').map(i => i.text))];
+const edStampTags = () => [...new Set(edLive().filter(i => i.type === 'stamp').map(i => i.text))];
 
 function edSaveMode(mode) {
   const before = Ed.mode;
@@ -660,13 +757,14 @@ async function edSave(e) {
   $('ed-sv-msg').textContent = t('ed.sv.busy');
   try {
     const bytes = await edBuildPdf($('ed-sv-flatten').checked);
-    const typed = [...Ed.items.filter(i => i.type === 'text').map(i => i.text),
-      ...Ed.items.filter(i => i.type === 'stamp').map(stampText),
-      ...Ed.fields.filter(f => f.kind === 'text' && fieldValue(f) !== f.initial).map(fieldValue)].join('\n');
+    const typed = [...edLive().filter(i => i.type === 'text').map(i => i.text),
+      ...edLive().filter(i => i.type === 'stamp').map(stampText),
+      ...Ed.fields.filter(f => f.kind === 'text' && !edGone(f.page) && fieldValue(f) !== f.initial).map(fieldValue)].join('\n');
     const replace = Ed.mode !== 'copy', oldDoc = Ed.doc, title = $('ed-sv-name').value;
     const r = await api(`documents/${Ed.doc.id}/edited`, { method: 'POST', body: JSON.stringify({
       pdf: pdfBase64(bytes), title, date: $('ed-sv-date').value || null, text: typed, replace,
       add_tags: $('ed-sv-tags').checked ? edStampTags() : [],
+      fresh_text: Object.values(Ed.ops).some(o => o.gone),   // the text of a removed page must not be found any more
     }) });
     $('ed-save-dlg').close();
     closeEditor(true);
@@ -1203,8 +1301,8 @@ function inboxStampShow(it) {
   $('ib-stamp-undo').addEventListener('click', () => {
     inboxStampClear();
     const cur = Inb.data.items.find(i => i.key === Inb.shown);
-    if (cur) $('ib-preview').innerHTML = `<iframe src="api/inbox/${cur.key}/file#view=FitH" title="${esc(cur.name)}"></iframe>`;
+    if (cur) showPdf($('ib-preview'), `api/inbox/${cur.key}/file`, cur.name);
     inboxStampShow(cur);
   });
-  $('ib-preview').innerHTML = `<iframe src="${st.url}#view=FitH" title="${esc(it.name)}"></iframe>`;
+  showPdf($('ib-preview'), st.url, it.name);
 }

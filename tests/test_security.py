@@ -136,11 +136,24 @@ def test_lockout_per_account_and_side(app, monkeypatch):
     assert sign_in(home).status_code == 200
 
 
-def test_new_passwords_need_twelve_characters(app):
+def test_shortest_password_can_be_set(app):
     c = client_at(app)
     sign_in(c)
-    assert c.post("/api/users", json={"name": "kurz", "password": "elf-zeichen"}).status_code == 400
-    assert c.post("/api/users", json={"name": "lang", "password": "zwoelf-zeich"}).status_code == 201
+    new = lambda name, password: c.post("/api/users", json={"name": name, "password": password})   # noqa: E731
+    assert c.get("/api/me").json()["min_password"] == 8
+    assert new("kurz", "sieben7").status_code == 400
+    assert new("lang", "achtacht").status_code == 201
+    assert c.put("/api/security", json={"min_password": 4}).json()["min_password"] == 4
+    assert c.get("/api/me").json()["min_password"] == 4
+    assert new("kurz", "abc").json()["detail"] == "password too short (min. 4)"
+    assert new("kurz", "abcd").status_code == 201
+    assert c.patch("/api/users/kurz", json={"password": "abc"}).status_code == 400
+    c.put("/api/security", json={"min_password": 20})
+    assert new("lang2", "neunzehn-zeichen-19").status_code == 400
+    assert c.post("/api/login", json={"username": "kurz", "password": "abcd"}).status_code == 200   # stays valid
+    sign_in(c)
+    for wrong in (0, 65):
+        assert c.put("/api/security", json={"min_password": wrong}).status_code == 400
 
 
 def test_totp_setup_and_sign_in(app, monkeypatch):

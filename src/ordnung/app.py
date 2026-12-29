@@ -91,6 +91,7 @@ class EditedIn(BaseModel):
     keep_tags: bool = True
     replace: bool = False                           # original to the trash instead of keeping both
     add_tags: list[str] = Field(default_factory=list, max_length=10)   # e.g. "Bezahlt" from a stamp
+    fresh_text: bool = False                        # pages were removed: read the text anew, not the old one
 
 
 class UploadFile(BaseModel):
@@ -169,6 +170,7 @@ class SecurityChange(BaseModel):
     internal_networks: str | None = Field(None, max_length=2000)
     require_2fa_external: bool | None = None
     require_2fa_internal: bool | None = None
+    min_password: int | None = None
     ntfy_url: str | None = Field(None, max_length=500)
     ntfy_token: str | None = Field(None, max_length=200)
     clear_ntfy_token: bool = False
@@ -574,6 +576,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
     app.state.users = UserStore(settings.users_path)
     app.state.sessions = SessionStore(settings.data / "sessions.json")
     app.state.security = SecurityStore(settings.data / "security.json")
+    app.state.users.min_password = lambda: app.state.security.load().min_password
     app.state.notify = Notifier(app.state.security)
     # which addresses count as home: Settings → Security, else ORDNUNG_INTERNAL_NETWORKS, else private ranges
     app.state.networks = Networks(app.state.security.load().internal_networks or settings.internal_networks)
@@ -849,6 +852,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         account = app.state.users.get(user.name)
         return {"name": user.name, "display_name": user.display_name,
                 "totp": bool(account and account.has_totp),
+                "min_password": app.state.security.load().min_password,
                 "recovery_left": account.public()["recovery_left"] if account else 0,
                 "external": is_external(request),
                 "is_admin": user.is_admin, "areas": allowed_areas(user),
@@ -1463,11 +1467,16 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
         return doc
 
     def _rescan() -> None:
-        kick()                      # worker: read the text of new or restored files right away
-        if not app.state.index.scan().get("started"):
+        # worker: read the text of new or restored files right away. Only once the scan here is through:
+        # woken earlier, the worker finds the scan busy, looks for missing texts before the new file
+        # is in the index, and the text arrives only with the next round.
+        if app.state.index.scan().get("started"):
+            kick()
+        else:
             def later():
                 time.sleep(3)
                 app.state.index.scan()
+                kick()
                 app.state.changes.notify("docs")   # the page asked before this scan was done
             threading.Thread(target=later, daemon=True).start()
 
@@ -1990,7 +1999,7 @@ def create_app(settings: Settings | None = None, background: bool = True) -> Fas
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         try:
             result = save_beside(app.state.index, app.state.inbox, doc, data, body.title, body.date, body.text,
-                                 replace=body.replace)
+                                 replace=body.replace, fresh_text=body.fresh_text)
         except (EditorError, OSError) as exc:
             raise HTTPException(status_code=409 if "already" in str(exc) or "exists" in str(exc) else 400,
                                 detail=said(exc)) from exc

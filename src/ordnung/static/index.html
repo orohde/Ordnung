@@ -51,10 +51,10 @@
       <label class="fd-form-label" for="setup-name" data-i18n="setup.name">Anzeigename</label>
       <input class="fd-input" id="setup-name" autocomplete="name">
       <label class="fd-form-label" for="setup-pass" data-i18n="login.pass">Passwort</label>
-      <input class="fd-input" id="setup-pass" type="password" autocomplete="new-password" minlength="12" required>
+      <input class="fd-input" id="setup-pass" type="password" autocomplete="new-password" minlength="8" required>
       <label class="fd-form-label" for="setup-pass2" data-i18n="setup.pass2">Passwort wiederholen</label>
-      <input class="fd-input" id="setup-pass2" type="password" autocomplete="new-password" minlength="12" required>
-      <p class="field-hint" data-i18n="setup.hint">Mindestens 12 Zeichen. Den zweiten Faktor richtest du danach unter Mein Konto ein.</p>
+      <input class="fd-input" id="setup-pass2" type="password" autocomplete="new-password" minlength="8" required>
+      <p class="field-hint" data-i18n="setup.hint">Mindestens 8 Zeichen. Ist die App aus dem Internet erreichbar, nimm lieber ein längeres und richte danach unter Mein Konto den zweiten Faktor ein.</p>
       <p id="setup-error" class="login__error" hidden></p>
       <button class="fd-button fd-button--emphasized" type="submit" data-i18n="setup.submit">Konto anlegen</button>
     </form>
@@ -554,8 +554,8 @@
               </div>
               <div class="set-row">
                 <label class="fd-form-label" for="pw-new" data-i18n="acc.new">Neues Passwort</label>
-                <div class="set-field"><input class="fd-input set-wide" id="pw-new" type="password" autocomplete="new-password" minlength="12" required></div>
-                <p class="set-hint" data-i18n="acc.new.hint">Mindestens zwölf Zeichen. Andere Geräte werden danach abgemeldet.</p>
+                <div class="set-field"><input class="fd-input set-wide" id="pw-new" type="password" autocomplete="new-password" minlength="8" required></div>
+                <p class="set-hint" id="pw-hint" data-i18n="acc.new.hint">Mindestlänge: 8 Zeichen. Andere Geräte werden danach abgemeldet.</p>
               </div>
               <div class="set-actions">
                 <button class="fd-button fd-button--emphasized" type="submit" data-i18n="acc.change">Passwort ändern</button>
@@ -819,7 +819,7 @@
             </div>
             <div class="set-row">
               <label class="fd-form-label" for="usr-pass" data-i18n="usr.pass">Passwort</label>
-              <div class="set-field"><input class="fd-input set-wide" id="usr-pass" type="password" autocomplete="new-password" minlength="12"></div>
+              <div class="set-field"><input class="fd-input set-wide" id="usr-pass" type="password" autocomplete="new-password" minlength="8"></div>
             </div>
             <div class="set-row set-row--check">
               <label class="fd-form-label" for="usr-admin" data-i18n="usr.admin">Administrator</label>
@@ -1026,6 +1026,11 @@
               <label class="fd-form-label" for="sec-int" data-i18n="sec.int">Zweiten Faktor auch im Heimnetz verlangen</label>
               <div class="set-field"><input type="checkbox" id="sec-int"></div>
               <p class="set-hint" data-i18n="sec.int.hint">Sonst reicht zu Hause das Passwort. Von außen fragt Ordnung! immer nach dem Code, wenn ein Konto einen zweiten Faktor hat.</p>
+            </div>
+            <div class="set-row">
+              <label class="fd-form-label" for="sec-min" data-i18n="sec.min">Mindestlänge für Passwörter</label>
+              <div class="set-field"><input class="fd-input set-num" id="sec-min" type="number" min="1" max="64" step="1" required></div>
+              <p class="set-hint" data-i18n="sec.min.hint">Gilt für neue Passwörter, bestehende bleiben gültig. Ist Ordnung! aus dem Internet erreichbar, sind lange Passwörter und ein zweiter Faktor ratsam.</p>
             </div>
 
             <div class="set-sub">

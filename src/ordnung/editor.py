@@ -35,7 +35,7 @@ _save_lock = threading.Lock()
 
 
 def save_beside(index, inbox, doc: dict, data: bytes, title: str, doc_date: str | None,
-                text: str = "", replace: bool = False) -> dict:
+                text: str = "", replace: bool = False, fresh_text: bool = False) -> dict:
     """Write ``data`` as a new PDF in the folder of ``doc``; return path and sha256.
 
     ``replace`` moves the original to the trash afterwards (``trash_path`` in the result)."""
@@ -80,9 +80,10 @@ def save_beside(index, inbox, doc: dict, data: bytes, title: str, doc_date: str 
         tmp.unlink(missing_ok=True)
 
     # text of the original plus what was typed in: no OCR run for a scan that got a signature
+    # (``fresh_text``: pages were taken out, the old text would still find them – the scan reads the new file)
     old = index.document_text(doc["sha256"]) or ""
     added = (text or "").strip()[:20_000]
-    body = (old + ("\n\n" + added if added else "")).strip()
+    body = "" if fresh_text else (old + ("\n\n" + added if added else "")).strip()
     if body:
         index.store_text(sha, SimpleNamespace(text=body, pages=0, ocr_pages=0, method="editor", error=""))
     result = {"path": rel, "sha256": sha, "name": dest.name, "trash_path": None}
