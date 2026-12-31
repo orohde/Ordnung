@@ -51,6 +51,9 @@ Documents have an `id` (the short ID from the file name). Areas are named like t
 |---|---|---|
 | GET | `/api/version` | Version, no sign-in needed |
 | GET | `/api/status` | Number of documents, text recognition progress, last scan |
+| GET | `/api/pruefung` | Archive check: last run and findings (`state` = `ok`, `bad` or `never`), administrators only |
+| POST | `/api/pruefung` | Check now, in the background; it only reads |
+| POST | `/api/pruefung/{id}/stimmt` | Take the present state of a finding as correct; no file is changed |
 | GET | `/api/areas` | Areas with display names and rights |
 | GET | `/api/tree?areas=oliver,gemeinsam` | Folder tree with counts |
 | GET | `/api/documents` | List and search, parameters below |

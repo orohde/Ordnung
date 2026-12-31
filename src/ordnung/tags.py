@@ -12,12 +12,11 @@ it belongs to: only people who may read that area see it (and its label).
 
 from __future__ import annotations
 
-import json
-import os
 import re
-import threading
 from collections import Counter
 from pathlib import Path
+
+from fundament.files import judging, lock_for, read_json, write_json
 
 MAX_LEN = 40
 MAX_PER_DOC = 30
@@ -39,7 +38,7 @@ def clean(tag: str) -> str:
 class TagStore:
     def __init__(self, path: Path):
         self.path = path
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
         self._cache: tuple[int, dict[str, list[str]], list[dict]] | None = None
 
     # ---------------------------------------------------------- persistence
@@ -51,11 +50,12 @@ class TagStore:
             return {}, []
         if self._cache and self._cache[0] == mtime:
             return self._cache[1], self._cache[2]
-        raw = json.loads(self.path.read_text(encoding="utf-8"))
-        docs = {sha: list(tags) for sha, tags in raw.get("docs", {}).items() if tags}
-        # older files: plain names, which belonged to everyone → "gemeinsam"
-        mappen = [m if isinstance(m, dict) else {"name": str(m), "area": "gemeinsam"}
-                  for m in raw.get("mappen", [])]
+        raw = read_json(self.path) or {}
+        with judging(self.path):
+            docs = {sha: list(tags) for sha, tags in raw.get("docs", {}).items() if tags}
+            # older files: plain names, which belonged to everyone → "gemeinsam"
+            mappen = [m if isinstance(m, dict) else {"name": str(m), "area": "gemeinsam"}
+                      for m in raw.get("mappen", [])]
         self._cache = (mtime, docs, mappen)
         return docs, mappen
 
@@ -67,12 +67,14 @@ class TagStore:
             mappen = self._read()[1]
         data = {"version": 1, "docs": {sha: tags for sha, tags in sorted(docs.items()) if tags},
                 "mappen": sorted(mappen, key=lambda m: m["name"].casefold())}
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.path)
+        write_json(self.path, data)
         self._cache = None
 
     # ---------------------------------------------------------------- read
+
+    def check(self) -> None:
+        """Raises DamagedFile when nothing could be stored."""
+        self._read()
 
     def of(self, sha: str) -> list[str]:
         return list(self._load().get(sha, []))

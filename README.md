@@ -27,6 +27,7 @@ Most document managers are built around tags and filters. That is powerful – a
 - **Collections.** Gather documents from many folders – *Tax return 2026* – without moving them. Download a collection as ZIP or as one merged PDF for your tax advisor.
 - **Folders in the tree.** The folder structure is shared by all areas. Administrators create folders and subfolders via “+” or a right click (a long press on iPad and iPhone), rename or move them – everything inside moves along in every area, and the rules follow. Empty folders can be deleted.
 - **Duplicates.** A page scanned twice is a different file every time, so Ordnung! compares the numbers on it – amounts, dates, reference numbers. The inbox says when something looks already filed; *Duplicates* at the top lists likely pairs in the archive with the texts compared and both documents side by side, scrolling together. Delete one, or mark the pair *Not a duplicate*.
+- **Archive check.** Once a day (configurable) Ordnung! reads every document in full and compares it with a register of its own, so you notice when a file vanishes or is silently damaged. Moved documents and the trash do not count as a loss, changes made elsewhere appear as a note. The check only reads and repairs nothing. New findings can be sent via ntfy.
 - **Tags, trash, drag and drop.** Drag documents onto folders to move them, onto collections to link them. Deleted documents stay in the trash for 30 days (configurable).
 - **Fields.** A document can carry values beside its tags – as a contract (provider, contract number, amount, notice period, end), a purchase receipt (seller, item, price, warranty) or an invoice, plus fields of your own. German input such as “12,99 €” or “31.12.2026” is understood, the search finds `vertragsnummer:123` or `anbieter:telekom`, and the AI can propose the values (marked until you confirm them).
 - **Old files.** Papers you no longer need but want to keep: one by one, a whole folder or “everything older than X years” go to `<area>/Altablage/`. The tree keeps them apart, the search finds them only on request, taking them back restores the old folder.
@@ -96,7 +97,7 @@ Once a day Ordnung! asks `version.worldgate.de` whether a new version exists. If
 
 ### Signing in from outside
 
-**Sign-in through Pocket ID (or any OpenID Connect provider):** under *Settings → Security* enter the provider address, client ID and secret, and register the callback address shown there (`https://<host>/api/oidc/callback`) at the provider. An account with the same user name is linked; unknown people get a plain account without areas, or none if you turn that off. User name and password always keep working, so you still get in when the provider is down.
+**Sign-in through Pocket ID (or any OpenID Connect provider):** under *Settings → Security* enter the provider address, client ID and secret, and register the callback address shown there (`https://<host>/api/oidc/callback`) at the provider. An account with the same user name is linked; an administrator's, or one linked to another provider before, only after its password has been entered here. Unknown people get a plain account without areas, or none if you turn that off. User name and password always keep working, so you still get in when the provider is down.
 
 Ordnung! knows whether a sign-in comes from the home network or from outside, also behind a reverse proxy. `X-Forwarded-For` only counts when the connection comes from a trusted proxy (`ORDNUNG_TRUSTED_PROXIES`, otherwise any address from a private range), and then the rightmost entry the visitor did not write themselves. Under *Settings → Security* you can allow access from outside only for accounts with a second factor (authenticator app, with ten one-time recovery codes), and have every sign-in from outside, locked accounts and changes to the second factor reported via [ntfy](https://ntfy.sh). Sessions are kept on the server: signing out, changing the password or *Sign out all others* under *My account* really ends them. After five failed attempts an account is paused for a minute, doubling up to 15 minutes, counted separately for inside and outside.
 
@@ -129,10 +130,12 @@ File names follow `date_title_id`; the id is the start of the file's SHA-256, so
 ## Development
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -e '.[dev]'
+python -m venv .venv && .venv/bin/pip install pakete/*.whl -e '.[dev]'
 .venv/bin/python -m pytest -q
 ORDNUNG_ARCHIVE=./archiv ORDNUNG_DATA=./data ORDNUNG_ADMIN_PASSWORD=test1234 .venv/bin/python -m ordnung
 ```
+
+What the app shares with its sister apps (accounts, sign-in, API keys, settings) comes as the package [Fundament](https://github.com/orohde/Fundament), which lies in `pakete/`.
 
 Python · FastAPI · SQLite FTS5 · pypdfium2 · Tesseract · PDF.js · pdf-lib · SAP Fundamental Styles. No build step for the web UI.
 

@@ -1,25 +1,16 @@
-"""Per-person view settings that follow the account, not the browser.
-
-Kept in ``prefs.json`` in the data folder, one entry per user name. So far only
-which folders are expanded in the sidebar tree, the language, the colour of the
-family look and the own stamp templates of the PDF editor.
+"""Per-person view settings that follow the account, not the browser: the shared ones from ``fundament``
+(which folders are expanded in the sidebar tree, the language, the colour of the look) plus the own
+stamp templates of the PDF editor. Text size and page width of the shared ones have no setting here.
 """
 
 from __future__ import annotations
 
-import json
-import os
-import threading
-from pathlib import Path
+from fundament import prefs
+from pydantic import BaseModel, Field
 
-LANGUAGES = ("de", "en", "fr", "it")
-MAX_PATHS = 5000
-MAX_PATH_LEN = 1000
 MAX_STAMPS = 30
 STAMP_COLORS = ("red", "blue", "green", "black")
 STAMP_SIZE = (12, 60)
-# the colours of palette.css; "" keeps the app's own
-ACCENTS = ("", "sonne", "mandarine", "koralle", "lagune", "himmel", "lavendel", "limette", "salbei", "sand", "schiefer")
 
 
 def clean_stamp(raw: dict) -> dict:
@@ -48,73 +39,28 @@ def clean_stamp(raw: dict) -> dict:
     return out
 
 
-class PrefsStore:
-    def __init__(self, path: Path):
-        self.path = path
-        self._lock = threading.Lock()
+class PrefsStore(prefs.PrefsStore):
+    def shown(self, p: dict) -> dict:
+        data = super().shown(p)
+        stamps = p.get("stamps")
+        return {**{key: data[key] for key in ("tree_open", "language", "accent")},
+                "stamps": [s for s in stamps if isinstance(s, dict)] if isinstance(stamps, list) else []}
 
-    def _load(self) -> dict[str, dict]:
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            return {}
-        return {name: dict(p) for name, p in raw.get("users", {}).items()}
-
-    def _save(self, users: dict[str, dict]) -> None:
-        data = {"version": 1, "users": dict(sorted(users.items()))}
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.path)
-
-    def get(self, user: str) -> dict:
-        with self._lock:
-            p = self._load().get(user, {})
-        return {"tree_open": list(p.get("tree_open", [])), "language": p.get("language", ""), "accent": p.get("accent", ""),
-                "stamps": list(p.get("stamps", []))}
-
-    def set_stamps(self, user: str, stamps: list[dict]) -> list[dict]:
+    def checked(self, key: str, value):
+        if key != "stamps":
+            return super().checked(key, value)
         clean, seen = [], set()
-        for raw in stamps[:MAX_STAMPS]:
+        for raw in value[:MAX_STAMPS]:
             st = clean_stamp(raw)
-            key = (st["text"].casefold(), st["date"], st["extra"].casefold(), st["color"])
-            if key not in seen:
-                seen.add(key)
+            look = (st["text"].casefold(), st["date"], st["extra"].casefold(), st["color"])
+            if look not in seen:
+                seen.add(look)
                 clean.append(st)
-        with self._lock:
-            users = self._load()
-            users.setdefault(user, {})["stamps"] = clean
-            self._save(users)
         return clean
 
-    def set_language(self, user: str, language: str) -> str:
-        if language not in LANGUAGES:
-            raise ValueError("unknown language")
-        with self._lock:
-            users = self._load()
-            users.setdefault(user, {})["language"] = language
-            self._save(users)
-        return language
 
-    def set_accent(self, user: str, accent: str) -> str:
-        """The colour of the family look this person chose; "" is the app's own."""
-        if accent not in ACCENTS:
-            raise ValueError("unknown colour")
-        with self._lock:
-            users = self._load()
-            users.setdefault(user, {})["accent"] = accent
-            self._save(users)
-        return accent
-
-    def set_tree_open(self, user: str, paths: list[str]) -> list[str]:
-        clean = sorted({str(p) for p in paths if p and len(str(p)) <= MAX_PATH_LEN})[:MAX_PATHS]
-        with self._lock:
-            users = self._load()
-            users.setdefault(user, {})["tree_open"] = clean
-            self._save(users)
-        return clean
-
-    def forget(self, user: str) -> None:
-        with self._lock:
-            users = self._load()
-            if users.pop(user, None) is not None:
-                self._save(users)
+class PrefsChange(BaseModel):
+    tree_open: list[str] | None = Field(None, max_length=5000)
+    language: str | None = Field(None, max_length=5)
+    accent: str | None = Field(None, max_length=20)     # colour of the look: one of palette.css, '' = the app's own
+    stamps: list[dict] | None = Field(None, max_length=30)     # own stamp templates for the editor

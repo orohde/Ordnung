@@ -28,6 +28,7 @@ Die meisten Dokumentenverwaltungen bauen auf Tags und Filter. Das ist mächtig, 
 - **Steuer-Sammlung.** Unter *Einstellungen → Steuer* Steuerfälle anlegen (z. B. „Max & Lena“ aus den Bereichen Gemeinsam, Max und Lena, „Mama“ aus ihrem Bereich). Jedes Jahr bekommt jeder Fall automatisch eine Mappe *Steuer 2026 · …*. Ordnung! schlägt großzügig vor, was steuerlich relevant sein könnte (nach Ordner, Stichworten wie Arbeitskosten oder Jahressteuerbescheinigung und auf Wunsch per KI), sortiert nach Bereichen wie Handwerker, Versicherungen, Bank. Du sagst Ja oder Nein, ein Nein kommt nicht wieder. Bescheinigungen aus dem Folgejahr („für das Jahr 2026“) zählen zum richtigen Jahr. Der ZIP-Download hat einen Ordner pro Bereich. *Steuer erledigt* lässt die Mappe verschwinden, zurückholen geht jederzeit.
 - **Ordner im Baum.** Die Ordnerstruktur gilt für alle Bereiche. Administratoren legen Ordner und Unterordner über „+“ oder per Rechtsklick an (auf iPad und iPhone lange drücken), benennen sie um oder verschieben sie. Alles darin zieht in allen Bereichen mit, und die Regeln werden angepasst. Leere Ordner lassen sich löschen.
 - **Duplikate.** Ein zweimal gescanntes Blatt ist jedes Mal eine andere Datei, darum vergleicht Ordnung! die Zahlen darauf: Beträge, Daten, Nummern. Der Posteingang sagt, wenn etwas schon abgelegt aussieht; *Duplikate* oben listet wahrscheinliche Paare im Archiv, mit Textvergleich und beiden Dokumenten nebeneinander, die gemeinsam scrollen. Eines löschen oder das Paar als *Kein Duplikat* markieren.
+- **Prüfung des Archivs.** Einmal am Tag (einstellbar) liest Ordnung! jedes Dokument vollständig und vergleicht es mit einem eigenen Verzeichnis. So fällt auf, wenn eine Datei verschwindet oder still beschädigt wird. Verschobenes und der Papierkorb zählen nicht als Verlust, Änderungen von außen erscheinen als Hinweis. Die Prüfung liest nur, repariert wird nichts. Neue Befunde meldet sie auf Wunsch per ntfy.
 - **Tags, Papierkorb, Ziehen und Ablegen.** Dokumente auf Ordner ziehen verschiebt sie, auf Mappen ziehen verknüpft sie. Gelöschtes bleibt 30 Tage im Papierkorb (einstellbar).
 - **Altablage.** Alte Unterlagen, die man nicht mehr braucht, aber behalten will: einzeln, ordnerweise oder „alles älter als X Jahre“ nach `<bereich>/Altablage/`. Im Baum stehen sie abseits, die Suche findet sie nur auf Wunsch, Zurückholen stellt den alten Ordner wieder her.
 - **REST-API** für alles, was die Oberfläche kann: benannte Schlüssel (lesen oder lesen und schreiben) unter *Einstellungen → Verbindungen*, Anleitung in [docs/api.md](docs/api.md), alle Endpunkte ausprobierbar unter `/api/docs`.
@@ -96,7 +97,7 @@ Einmal am Tag fragt Ordnung! bei `version.worldgate.de`, ob es eine neue Version
 
 ### Anmeldung von außen
 
-**Anmeldung über Pocket ID (oder einen anderen OpenID-Connect-Anbieter):** unter *Einstellungen → Sicherheit* Adresse, Client-ID und Secret eintragen und die dort angezeigte Rücksprungadresse (`https://<host>/api/oidc/callback`) beim Anbieter hinterlegen. Ein Konto mit gleichem Benutzernamen wird verknüpft; Unbekannte bekommen ein einfaches Konto ohne Bereiche oder – abschaltbar – gar keins. Benutzer und Passwort gehen immer weiter, so kommt man auch hinein, wenn der Anbieter ausfällt.
+**Anmeldung über Pocket ID (oder einen anderen OpenID-Connect-Anbieter):** unter *Einstellungen → Sicherheit* Adresse, Client-ID und Secret eintragen und die dort angezeigte Rücksprungadresse (`https://<host>/api/oidc/callback`) beim Anbieter hinterlegen. Ein Konto mit gleichem Benutzernamen wird verknüpft, das eines Administrators oder eines schon anderswo verknüpften erst, nachdem hier dessen Passwort eingegeben wurde. Unbekannte bekommen ein einfaches Konto ohne Bereiche oder – abschaltbar – gar keins. Benutzer und Passwort gehen immer weiter, so kommt man auch hinein, wenn der Anbieter ausfällt.
 
 Ordnung! erkennt, ob eine Anmeldung aus dem Heimnetz oder von außen kommt, auch hinter einem Reverse Proxy. `X-Forwarded-For` zählt dabei nur, wenn die Verbindung von einem vertrauenswürdigen Proxy kommt (`ORDNUNG_TRUSTED_PROXIES`, sonst jede Adresse aus einem privaten Netz), und dann der rechte Eintrag, den nicht der Besucher selbst geschrieben hat. Unter *Einstellungen → Sicherheit* lässt sich der Zugang von außen auf Konten mit zweitem Faktor beschränken (Authenticator-App, dazu zehn einmalige Wiederherstellungscodes). Jede Anmeldung von außen, gesperrte Konten und Änderungen am zweiten Faktor meldet Ordnung! auf Wunsch per [ntfy](https://ntfy.sh). Sitzungen liegen auf dem Server: Abmelden, Passwort ändern oder *Alle anderen abmelden* unter *Mein Konto* beenden sie wirklich. Nach fünf Fehlversuchen pausiert ein Konto eine Minute, danach doppelt so lange bis höchstens 15 Minuten, getrennt gezählt für innen und außen.
 
@@ -129,10 +130,12 @@ Dateinamen folgen dem Muster `Datum_Titel_ID`. Die ID ist der Anfang der SHA-256
 ## Entwicklung
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -e '.[dev]'
+python -m venv .venv && .venv/bin/pip install pakete/*.whl -e '.[dev]'
 .venv/bin/python -m pytest -q
 ORDNUNG_ARCHIVE=./archiv ORDNUNG_DATA=./data ORDNUNG_ADMIN_PASSWORD=test1234 .venv/bin/python -m ordnung
 ```
+
+Was die App mit ihren Schwestern gemeinsam hat (Konten, Anmeldung, API-Schlüssel, Einstellungen), kommt als Paket [Fundament](https://github.com/orohde/Fundament) und liegt in `pakete/`.
 
 Python · FastAPI · SQLite FTS5 · pypdfium2 · Tesseract · PDF.js · pdf-lib · SAP Fundamental Styles. Die Oberfläche braucht keinen Build-Schritt.
 

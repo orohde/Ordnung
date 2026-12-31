@@ -212,9 +212,10 @@ class Index:
         finally:
             self._scan_lock.release()
 
-    def _iter_files(self):
+    def _iter_files(self, onerror: Callable | None = None):
+        """All documents as (path on disk, path in the archive); ``onerror`` hears of unreadable folders."""
         root = self.archive
-        for dirpath, dirnames, filenames in os.walk(root):
+        for dirpath, dirnames, filenames in os.walk(root, onerror=onerror):
             dirnames[:] = sorted(
                 d for d in dirnames if not d.startswith(".") and d not in SKIP_NAMES
             )

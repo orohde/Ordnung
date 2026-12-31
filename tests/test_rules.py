@@ -77,7 +77,7 @@ def test_rules_admin_only(client: TestClient):
 
 
 def test_ai_suggestions_are_measured(client: TestClient, monkeypatch):
-    from ordnung.ai import Completion
+    from fundament.ai import Completion
 
     calls = {}
 

@@ -13,7 +13,7 @@ def _mail(sender="lena@example.org", pdfs=(("Rechnung.pdf", "Rechnung Zahnarzt")
           body="Bitte ablegen."):
     msg = EmailMessage()
     msg["From"] = f"Lena <{sender}>"
-    msg["To"] = "eingang@rohde.one"
+    msg["To"] = "eingang@example.org"
     msg["Subject"] = subject
     if auth:
         msg["Authentication-Results"] = auth

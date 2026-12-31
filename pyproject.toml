@@ -6,13 +6,13 @@ readme = "README.md"
 license = "AGPL-3.0-or-later"
 requires-python = ">=3.12"
 dependencies = [
+    "fundament==2026.12.10",      # from pakete/, never from PyPI
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
     "pypdfium2>=4.30",
     "pillow>=10.4",
     "anthropic>=2.6",
     "pillow-heif>=0.18",
-    "segno>=1.6",
     "weasyprint>=66",
 ]
 

@@ -24,11 +24,11 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
-import os
 import re
-import threading
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
+
+from fundament.files import judging, lock_for, read_json, write_json
 
 TYPES = ("text", "betrag", "datum", "zahl", "auswahl", "dauer")
 CUSTOM_TYPES = ("text", "betrag", "datum", "zahl", "dauer")   # a choice needs options: templates only
@@ -374,7 +374,7 @@ def parse_ai(raw) -> dict | None:
 class FelderStore:
     def __init__(self, path: Path):
         self.path = path
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
         self._cache: tuple[int, dict[str, dict]] | None = None
 
     def _load(self) -> dict[str, dict]:
@@ -384,19 +384,22 @@ class FelderStore:
             return {}
         if self._cache and self._cache[0] == mtime:
             return self._cache[1]
-        raw = json.loads(self.path.read_text(encoding="utf-8"))
-        docs = {sha: rec for sha, rec in (raw.get("docs") or {}).items() if isinstance(rec, dict)}
+        raw = read_json(self.path) or {}
+        with judging(self.path):
+            docs = {sha: rec for sha, rec in (raw.get("docs") or {}).items() if isinstance(rec, dict)}
         self._cache = (mtime, docs)
         return docs
 
     def _save(self, docs: dict[str, dict]) -> None:
         data = {"version": 1, "docs": {sha: rec for sha, rec in sorted(docs.items()) if not is_empty(rec)}}
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.path)
+        write_json(self.path, data)
         self._cache = None
 
     # ---------------------------------------------------------------- read
+
+    def check(self) -> None:
+        """Raises DamagedFile when nothing could be stored."""
+        self._load()
 
     def of(self, sha: str) -> dict:
         rec = self._load().get(sha)

@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from ordnung.versionspruefung import UpdateCheck, is_newer
+from fundament.updates import UpdateCheck, is_newer
 
 
 @pytest.fixture()
@@ -100,7 +100,7 @@ def test_api(settings, service):
 
 
 def test_only_https_links_reach_the_page():
-    from ordnung.versionspruefung import safe_url
+    from fundament.updates import safe_url
     assert safe_url("https://github.com/orohde/x/releases/tag/1") == "https://github.com/orohde/x/releases/tag/1"
     for bad in ("javascript:alert(1)", "JAVASCRIPT:alert(1)", "http://example.org", "data:text/html,x",
                 'https://x" onclick="a', ""):

@@ -12,7 +12,6 @@ cannot be rebuilt from the archive.
 from __future__ import annotations
 
 import json
-import os
 import re
 import threading
 import time
@@ -20,6 +19,8 @@ import uuid
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+
+from fundament.files import judging, lock_for, read_json, write_json
 
 from .index import Index, fold
 
@@ -196,7 +197,7 @@ class RuleService:
     def __init__(self, path: Path, index: Index):
         self.path = path
         self.index = index
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
         self._corpus: Corpus | None = None
         self._corpus_key: tuple | None = None
         self._corpus_lock = threading.Lock()
@@ -207,14 +208,13 @@ class RuleService:
     # ---------------------------------------------------------- persistence
 
     def load(self) -> RuleBook:
-        if not self.path.exists():
-            return RuleBook()
-        raw = json.loads(self.path.read_text(encoding="utf-8"))
-        return RuleBook(
-            folders={k: FolderCard(**v) for k, v in raw.get("folders", {}).items()},
-            rules=[Rule(**{**r, "conditions": [Condition(**c) for c in r["conditions"]]})
-                   for r in raw.get("rules", [])],
-        )
+        raw = read_json(self.path) or {}
+        with judging(self.path):
+            return RuleBook(
+                folders={k: FolderCard(**v) for k, v in raw.get("folders", {}).items()},
+                rules=[Rule(**{**r, "conditions": [Condition(**c) for c in r["conditions"]]})
+                       for r in raw.get("rules", [])],
+            )
 
     def _save(self, book: RuleBook) -> None:
         data = {
@@ -222,9 +222,7 @@ class RuleService:
             "folders": {k: asdict(v) for k, v in sorted(book.folders.items()) if v.description},
             "rules": [asdict(r) for r in sorted(book.rules, key=lambda r: (r.folder, r.created))],
         }
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.path)
+        write_json(self.path, data)
 
     # --------------------------------------------------------------- corpus
 

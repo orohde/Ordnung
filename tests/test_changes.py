@@ -5,7 +5,9 @@ import json
 
 from fastapi.testclient import TestClient
 
-from ordnung.changes import Changes, topics_for
+from fundament.changes import Changes, topics_for
+
+from ordnung.app import ROUTE_TOPICS
 
 from test_api import client, login  # noqa: F401  (fixture)
 from test_mcp import API, call
@@ -35,12 +37,12 @@ def _events(chunks: list[str]) -> list[tuple[str, dict]]:
 
 
 def test_topics_for_paths():
-    assert topics_for("/api/documents/abc/move") == ("docs",)
-    assert topics_for("/api/inbox/k1/file") == ("inbox", "docs")
-    assert topics_for("/api/areas") == ("docs",)
-    assert topics_for("/api/rules/r1") == ("settings",)
+    assert topics_for("/api/documents/abc/move", ROUTE_TOPICS) == ("docs",)
+    assert topics_for("/api/inbox/k1/file", ROUTE_TOPICS) == ("inbox", "docs")
+    assert topics_for("/api/areas", ROUTE_TOPICS) == ("docs",)
+    assert topics_for("/api/rules/r1", ROUTE_TOPICS) == ("settings",)
     for quiet in ("/api/login", "/api/me/prefs", "/api/mcp", "/api/ai/test", "/api/rules/evaluate"):
-        assert topics_for(quiet) == ()
+        assert topics_for(quiet, ROUTE_TOPICS) == ()
 
 
 def test_since_and_gaps():

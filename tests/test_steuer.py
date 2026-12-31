@@ -187,7 +187,7 @@ class FakeAI:
         return AIConfig(enabled=True)
 
     def complete(self, system, prompt, **kw):
-        from ordnung.ai import Completion
+        from fundament.ai import Completion
         self.calls.append(prompt)
         n = prompt.count("\n[") + 1
         docs = [{"nr": i, "bereich": "sonstiges" if "Tante" in prompt.split(f"[{i}]")[1][:80] else None,

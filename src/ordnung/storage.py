@@ -11,12 +11,12 @@ used to measure and suggest rules, never shown in the archive.
 
 from __future__ import annotations
 
-import json
 import os
-import threading
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+
+from fundament.files import judging, lock_for, read_json, write_json
 
 AFTER_IMPORT = ("keep", "move", "delete")
 SYSTEM_MOUNTS = {"/", "/proc", "/sys", "/dev", "/dev/shm", "/dev/pts", "/dev/mqueue",
@@ -85,26 +85,25 @@ class StorageService:
         self.hidden = {str(path.parent)}  # the app's own data folder is not offered
         self.default_archive = default_archive
         self.extra_roots = extra_roots or []
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
 
     # ------------------------------------------------------------- config
 
     def load(self) -> StorageConfig:
-        if not self.path.exists():
-            return StorageConfig(archive_path=str(self.default_archive))
-        raw = json.loads(self.path.read_text(encoding="utf-8"))
-        return StorageConfig(
-            archive_path=raw.get("archive_path") or str(self.default_archive),
-            reference_path=raw.get("reference_path", ""),
-            inboxes=[Inbox(**i) for i in raw.get("inboxes", [])],
-            area_labels=dict(raw.get("area_labels", {})),
-            trash_days=int(raw.get("trash_days", 30)),
-        )
+        """Without a file the archive from the environment. A damaged file is an error (DamagedFile): taking
+        another folder for the archive would empty the index."""
+        raw = read_json(self.path) or {}
+        with judging(self.path):
+            return StorageConfig(
+                archive_path=raw.get("archive_path") or str(self.default_archive),
+                reference_path=raw.get("reference_path", ""),
+                inboxes=[Inbox(**i) for i in raw.get("inboxes", [])],
+                area_labels=dict(raw.get("area_labels", {})),
+                trash_days=int(raw.get("trash_days", 30)),
+            )
 
     def _save(self, config: StorageConfig) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(asdict(config), indent=2, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.path)
+        write_json(self.path, asdict(config))
 
     def archive(self) -> Path:
         return Path(self.load().archive_path)

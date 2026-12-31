@@ -386,6 +386,63 @@ const I18N = {
     "setup.badname": "Benutzername: nur Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
     "setup.outside": "Die Ersteinrichtung geht nur aus dem Heimnetz. Öffne Ordnung! zu Hause oder über das VPN.",
     "setup.done": "Es gibt schon ein Konto – bitte anmelden.",
+    "chk.title": "Prüfung des Archivs",
+    "chk.intro": "Liest jedes Dokument vollständig und vergleicht es mit einem eigenen Verzeichnis: Ist noch alles da, und ist es noch dasselbe? Die Prüfung liest nur, an den Dateien ändert sie nichts.",
+    "chk.now": "Jetzt prüfen",
+    "chk.running": "Prüfung läuft: {done} von {total} Dokumenten",
+    "chk.starting": "Prüfung läuft an …",
+    "chk.never": "Noch nicht geprüft. Der erste Lauf nimmt den Bestand auf, ab dem zweiten wird verglichen.",
+    "chk.first": "Bestand aufgenommen am {time}: {files} Dokumente ({size}). Verglichen wird ab dem nächsten Lauf.",
+    "chk.ok": "Alles in Ordnung. {files} Dokumente ({size}) gelesen am {time}.",
+    "chk.bad": "Handlungsbedarf: {n} offen. Zuletzt geprüft am {time}, {files} Dokumente ({size}).",
+    "chk.notes": "Hinweise: {n}",
+    "chk.more": "… und {n} weitere",
+    "chk.since": "Gemeldet am {time}.",
+    "chk.accept": "Stimmt so",
+    "chk.accept.title": "Den jetzigen Stand als richtig übernehmen. An den Dateien ändert sich nichts.",
+    "chk.accept.q": "Den jetzigen Stand als richtig übernehmen? An den Dateien ändert sich nichts, die Meldung kommt dann aber nicht wieder.",
+    "chk.k.unreachable": "Ist das Archiv überhaupt erreichbar?",
+    "chk.w.unreachable": "Der Ordner fehlt, ist leer oder nicht lesbar, bekannt sind aber {known} Dokumente. Es wurde nichts verglichen.",
+    "chk.k.mass_missing": "{count} von {known} Dokumenten fehlen auf einmal",
+    "chk.w.mass_missing": "Das spricht eher für ein unvollständig eingebundenes Archiv als für gelöschte Dokumente. Zum Beispiel: {examples}",
+    "chk.k.mass_changed": "{count} von {known} Dokumenten haben auf einmal einen anderen Inhalt",
+    "chk.w.mass_changed": "Wenn du das nicht selbst veranlasst hast, sieh dir ein paar davon an, bevor alte Sicherungen überschrieben werden. Zum Beispiel: {examples}",
+    "chk.k.damaged": "Beschädigt",
+    "chk.w.silent": "Der Inhalt ist anders, das Änderungsdatum aber gleich geblieben. Zuletzt in Ordnung am {good}.",
+    "chk.w.empty": "Die Datei ist leer. Zuletzt in Ordnung am {good}.",
+    "chk.w.no_pdf": "Die Datei ist kein lesbares PDF mehr. Zuletzt in Ordnung am {good}.",
+    "chk.k.missing": "Fehlt",
+    "chk.w.missing": "Weder verschoben noch im Papierkorb. Zuletzt da am {good}.",
+    "chk.k.invalid": "Auffällig",
+    "chk.i.empty": "Die Datei ist leer, seit sie zum ersten Mal geprüft wurde.",
+    "chk.i.no_pdf": "Die Datei heißt PDF, ist aber keines.",
+    "chk.k.unreadable": "Nicht lesbar",
+    "chk.w.unreadable": "{error}",
+    "chk.w.folder": "Dieser Ordner lässt sich nicht öffnen, sein Inhalt wurde nicht geprüft.",
+    "chk.k.database": "Datenbank beschädigt",
+    "chk.w.database": "{error}",
+    "chk.k.settings": "Einstellungen nicht lesbar",
+    "chk.w.settings": "Die Datei im Datenordner ist beschädigt, Ordnung! arbeitet an dieser Stelle womöglich mit Vorgaben.",
+    "chk.k.index": "Suche unvollständig",
+    "chk.w.index": "{unsearchable} Dokumente fehlen in der Volltextsuche, {orphans} Einträge gehören zu keinem Dokument.",
+    "chk.k.register": "Verzeichnis neu begonnen",
+    "chk.w.register": "Das Verzeichnis der Prüfung war beschädigt. Die alte Datei liegt als {aside} im Datenordner.",
+    "chk.k.leftover": "Liegen geblieben",
+    "chk.w.leftover": "Eine unfertige Datei, älter als ein Tag. Sie stört nicht.",
+    "chk.k.changed": "Außerhalb geändert",
+    "chk.w.changed": "Neuer Inhalt, geändert am {date}, nicht über Ordnung!. Der Hinweis verschwindet nach 30 Tagen von selbst.",
+    "sys.f.check": "Archiv prüfen",
+    "sys.f.check.hint": "Liest jedes Mal das ganze Archiv. Bei einem sehr großen Archiv genügt wöchentlich.",
+    "sys.f.check.0": "aus",
+    "sys.f.check.1": "täglich",
+    "sys.f.check.7": "wöchentlich",
+    "sys.f.check.30": "alle 30 Tage",
+    "sys.f.check.n": "alle {n} Tage",
+    "sys.f.checkhour": "Prüfen ab (Uhr)",
+    "sec.n.check": "neuen Befunden der Archivprüfung",
+    "err.changed since the check": "Die Datei hat sich seit der Prüfung geändert. Bitte noch einmal prüfen.",
+    "err.check is running": "Die Prüfung läuft gerade. Bitte kurz warten.",
+    "err.archive not reachable": "Das Archiv ist gerade nicht vollständig lesbar.",
     "sys.work": "Hintergrundarbeit",
     "sys.f.ocr": "Texterkennung für Scans",
     "sys.f.ocr.hint": "Liest Text aus gescannten Seiten, damit die Suche sie findet. Aus: nur Dokumente mit eingebettetem Text werden durchsuchbar.",
@@ -463,6 +520,14 @@ const I18N = {
     "login.oidc.denied": "Die Anmeldung bei {name} wurde abgebrochen.",
     "login.oidc.expired": "Die Anmeldung hat zu lange gedauert. Bitte noch einmal versuchen.",
     "login.oidc.failed": "Die Anmeldung über {name} hat nicht geklappt. Bitte noch einmal versuchen.",
+    "login.oidc.confirm": "Damit {name} mit deinem Konto verknüpft wird, melde dich bitte einmal mit Benutzer und Passwort an. Der Rest geht von allein.",
+    "login.oidc.nopassword": "Bei {name} hat es geklappt, aber dein Konto hier gehört noch nicht dazu und hat kein Passwort. Bitte lass dir vom Admin eines geben und versuche es dann noch einmal.",
+    "err.damaged file": "Eine Datei der App ist beschädigt. Sie wurde nicht verändert, Einzelheiten stehen im Protokoll.",
+    "err.an administrator needs a password before the provider changes": "Bitte gib zuerst einem Administrator ein Passwort. Sonst käme nach dem Wechsel des Anbieters niemand mehr hinein.",
+    "err.monthly limit must be 0 or more": "Das Monatslimit darf nicht negativ sein. 0 heißt: ohne Limit.",
+    "err.server address must start with http:// or https://": "Die Server-Adresse muss mit http:// oder https:// beginnen.",
+    "err.API key belongs to another provider or address": "Der API-Schlüssel gehört zu einem anderen Anbieter oder einer anderen Adresse. Bitte trag ihn für diesen Anbieter noch einmal ein.",
+    "err.field": "Das Feld „{field}“ wird so nicht angenommen: {why}",
     "oidc.title": "Anmeldung über Pocket ID",
     "oidc.intro": "Statt Benutzer und Passwort meldet man sich mit dem Passkey bei Pocket ID (oder einem anderen OpenID-Connect-Anbieter) an. Benutzer und Passwort bleiben immer möglich – so kommt man auch hinein, wenn der Anbieter einmal ausfällt.",
     "oidc.on": "Einschalten",
@@ -962,6 +1027,63 @@ const I18N = {
     "setup.badname": "User name: lowercase letters, digits, dot, hyphen and underscore only.",
     "setup.outside": "The first setup only works from the home network. Open Ordnung! at home or through the VPN.",
     "setup.done": "There is an account already – please sign in.",
+    "chk.title": "Archive check",
+    "chk.intro": "Reads every document in full and compares it with a register of its own: is everything still there, and still the same? The check only reads, it never changes your files.",
+    "chk.now": "Check now",
+    "chk.running": "Checking: {done} of {total} documents",
+    "chk.starting": "Starting the check …",
+    "chk.never": "Not checked yet. The first run takes stock, from the second one on it compares.",
+    "chk.first": "Stock taken on {time}: {files} documents ({size}). Comparing starts with the next run.",
+    "chk.ok": "Everything is fine. {files} documents ({size}) read on {time}.",
+    "chk.bad": "Needs attention: {n} open. Last checked on {time}, {files} documents ({size}).",
+    "chk.notes": "Notes: {n}",
+    "chk.more": "… and {n} more",
+    "chk.since": "Reported on {time}.",
+    "chk.accept": "Accept",
+    "chk.accept.title": "Take the present state as correct. Your files are not touched.",
+    "chk.accept.q": "Take the present state as correct? Your files are not touched, but this will not be reported again.",
+    "chk.k.unreachable": "Can the archive be reached at all?",
+    "chk.w.unreachable": "The folder is missing, empty or unreadable, although {known} documents are known. Nothing was compared.",
+    "chk.k.mass_missing": "{count} of {known} documents are missing at once",
+    "chk.w.mass_missing": "That looks more like an archive that is not fully mounted than like deleted documents. For example: {examples}",
+    "chk.k.mass_changed": "{count} of {known} documents have different content at once",
+    "chk.w.mass_changed": "If this was not your doing, look at a few of them before old backups are overwritten. For example: {examples}",
+    "chk.k.damaged": "Damaged",
+    "chk.w.silent": "The content is different although the modification date stayed the same. Last fine on {good}.",
+    "chk.w.empty": "The file is empty. Last fine on {good}.",
+    "chk.w.no_pdf": "The file is no longer a readable PDF. Last fine on {good}.",
+    "chk.k.missing": "Missing",
+    "chk.w.missing": "Neither moved nor in the trash. Last seen on {good}.",
+    "chk.k.invalid": "Odd",
+    "chk.i.empty": "The file has been empty since it was first checked.",
+    "chk.i.no_pdf": "The file is called PDF but is not one.",
+    "chk.k.unreadable": "Unreadable",
+    "chk.w.unreadable": "{error}",
+    "chk.w.folder": "This folder cannot be opened, its content was not checked.",
+    "chk.k.database": "Database damaged",
+    "chk.w.database": "{error}",
+    "chk.k.settings": "Settings unreadable",
+    "chk.w.settings": "The file in the data folder is damaged, so Ordnung! may be using defaults here.",
+    "chk.k.index": "Search incomplete",
+    "chk.w.index": "{unsearchable} documents are missing from the full-text search, {orphans} entries belong to no document.",
+    "chk.k.register": "Register started anew",
+    "chk.w.register": "The register of this check was damaged. The old file is kept as {aside} in the data folder.",
+    "chk.k.leftover": "Left behind",
+    "chk.w.leftover": "An unfinished file, older than a day. It does no harm.",
+    "chk.k.changed": "Changed elsewhere",
+    "chk.w.changed": "New content, changed on {date}, not through Ordnung!. This note goes away by itself after 30 days.",
+    "sys.f.check": "Check the archive",
+    "sys.f.check.hint": "Reads the whole archive every time. For a very large archive, weekly is enough.",
+    "sys.f.check.0": "off",
+    "sys.f.check.1": "daily",
+    "sys.f.check.7": "weekly",
+    "sys.f.check.30": "every 30 days",
+    "sys.f.check.n": "every {n} days",
+    "sys.f.checkhour": "Check from (hour)",
+    "sec.n.check": "new findings of the archive check",
+    "err.changed since the check": "The file has changed since the check. Please check again.",
+    "err.check is running": "The check is running. Please wait a moment.",
+    "err.archive not reachable": "The archive cannot be read completely right now.",
     "sys.work": "Background work",
     "sys.f.ocr": "Text recognition for scans",
     "sys.f.ocr.hint": "Reads text from scanned pages so the search finds them. Off: only documents with embedded text become searchable.",
@@ -1039,6 +1161,14 @@ const I18N = {
     "login.oidc.denied": "Signing in with {name} was cancelled.",
     "login.oidc.expired": "Signing in took too long. Please try again.",
     "login.oidc.failed": "Signing in with {name} did not work. Please try again.",
+    "login.oidc.confirm": "To link your account with {name}, please sign in once with user and password. The rest happens by itself.",
+    "login.oidc.nopassword": "{name} knows you, but your account here is not linked yet and has no password. Please ask the administrator for one, then try again.",
+    "err.damaged file": "One of the app’s files is damaged. It has been left as it is; the log has the details.",
+    "err.an administrator needs a password before the provider changes": "Please give an administrator a password first. Otherwise nobody could get in after the provider changes.",
+    "err.monthly limit must be 0 or more": "The monthly limit cannot be negative. 0 means no limit.",
+    "err.server address must start with http:// or https://": "The server address must start with http:// or https://.",
+    "err.API key belongs to another provider or address": "The API key belongs to another provider or address. Please enter it again for this one.",
+    "err.field": "The field “{field}” is not accepted: {why}",
     "oidc.title": "Sign-in through Pocket ID",
     "oidc.intro": "Instead of user and password, people sign in with their passkey at Pocket ID (or another OpenID Connect provider). User and password always keep working – so you get in even when the provider is down.",
     "oidc.on": "Turn on",
@@ -1236,12 +1366,21 @@ async function api(path, options = {}) {
   if (res.status === 401) { showLogin(); throw new Error('unauthorized'); }
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
-    try { detail = (await res.json()).detail || detail; } catch { /* keep */ }
-    const err = new Error(detail);
+    try { detail = saidWhy((await res.json()).detail) || detail; } catch { /* keep */ }
+    const err = new Error(detail === 'damaged file' ? t('err.damaged file') : detail);   // many places show it as it is
     err.status = res.status;
     throw err;
   }
   return res.json();
+}
+
+// the reason in an answer: a text, {code: …}, or the list of fields the server does not take
+function saidWhy(detail) {
+  if (Array.isArray(detail)) {
+    const f = detail[0] || {};
+    return t('err.field', { field: (f.loc || []).filter(x => typeof x === 'string' && x !== 'body').pop() || '?', why: f.msg || '' });
+  }
+  return detail && typeof detail === 'object' ? detail.code || '' : detail;
 }
 
 // ----------------------------------------------------------------- state
@@ -1446,6 +1585,7 @@ const Live = {
         if (!$('doppelpage').hidden) loadDoppel(true);
         felderReload();
       }
+      if (topics.has('pruefung') && !document.querySelector('[data-pane="system"].set-pane').hidden) loadCheck();
       if (topics.has('docs') || topics.has('inbox')) loadStatus();
       if (topics.has('inbox') && !$('inboxpage').hidden) loadInbox();
       if ((topics.has('docs') || topics.has('inbox')) && !$('startpage').hidden) loadStart();
@@ -2415,15 +2555,16 @@ function showPane(pane) {
   document.querySelectorAll('.set-link').forEach(a => a.classList.toggle('is-active', a.dataset.pane === pane));
   document.querySelectorAll('.set-pane').forEach(p => { p.hidden = p.dataset.pane !== pane; });
   if (pane !== 'users') $('usr-form').hidden = true;
-  if (pane === 'users') loadUsers();
-  if (pane === 'account') loadAccountSecurity();
-  if (pane === 'security') loadSecurity();
   if (pane === 'general') $('set-theme').value = theme;
-  if (pane === 'connections') { loadApiKey(); loadMcp(); loadDav(); }
-  const loaders = { mail: loadMail, ai: loadAI, steuer: loadSteuerSettings, about: loadAbout, storage: loadStorage, system: loadSystem };
+  const loaders = {
+    users: [loadUsers], account: [loadAccountSecurity], security: [loadSecurity], connections: [loadApiKey, loadMcp, loadDav],
+    mail: [loadMail], ai: [loadAI], steuer: [loadSteuerSettings], about: [loadAbout], storage: [loadStorage], system: [loadSystem],
+  };
   syncNeeds();
   // the loaders set the switches only once their data is in; grey out the dependent rows after that
-  if (loaders[pane]) Promise.resolve(loaders[pane]()).finally(syncNeeds);
+  for (const load of loaders[pane] || []) {
+    Promise.resolve(load()).catch(e => { if (e.message !== 'unauthorized') toast(esc(errText(e))); }).finally(syncNeeds);
+  }
 }
 
 // ---- settings that save themselves (like CutStock): a change saves the whole form; text fields
@@ -2792,6 +2933,7 @@ async function loadSecurity() {
   $('sec-n-ext').checked = security.notify_external_login;
   $('sec-n-lock').checked = security.notify_lockout;
   $('sec-n-2fa').checked = security.notify_2fa_changes;
+  $('sec-n-check').checked = security.notify_check;
   $('oidc-on').checked = security.oidc_enabled;
   $('oidc-issuer').value = security.oidc_issuer;
   $('oidc-client').value = security.oidc_client_id;
@@ -2820,6 +2962,7 @@ async function saveSecurity(extra = {}) {
     notify_external_login: $('sec-n-ext').checked,
     notify_lockout: $('sec-n-lock').checked,
     notify_2fa_changes: $('sec-n-2fa').checked,
+    notify_check: $('sec-n-check').checked,
     oidc_enabled: $('oidc-on').checked,
     oidc_issuer: $('oidc-issuer').value.trim(),
     oidc_client_id: $('oidc-client').value.trim(),
@@ -3050,7 +3193,81 @@ async function loadSystem() {
   ];
   $('sys-info').innerHTML = rows.map(([k, v]) => `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('');
   loadTextErrors();
-  if (State.me.is_admin) showSystemSettings(await api('system/settings'));
+  if (!State.me.is_admin) return;
+  showSystemSettings(await api('system/settings'));
+  await loadCheck();
+}
+
+// --------------------------------------------------------------- integrity check (only reads, never repairs)
+
+let checkTimer = null;
+
+async function loadCheck() {
+  clearTimeout(checkTimer);
+  if (!State.me || !State.me.is_admin) return;
+  let c;
+  try { c = await api('pruefung'); } catch (e) { setMsg($('chk-msg'), errText(e), false); return; }
+  showCheck(c);
+}
+
+function chkTime(iso) { return iso ? new Date(iso).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' }) : '–'; }
+
+function chkSize(bytes) {
+  const [n, unit] = bytes >= 1e9 ? [bytes / 1e9, 'GB'] : bytes >= 1e6 ? [bytes / 1e6, 'MB'] : [bytes / 1e3, 'kB'];
+  return `${n.toLocaleString(LANG, { maximumFractionDigits: 1 })} ${unit}`;
+}
+
+function chkItem(f) {
+  const d = f.detail;
+  const vars = { ...d, good: chkTime(d.good), date: chkTime(d.date), examples: (d.examples || []).join(', ') };
+  const why = f.kind === 'damaged' ? 'chk.w.' + d.why
+    : f.kind === 'invalid' ? 'chk.i.' + d.why
+      : f.kind === 'unreadable' && d.error === 'folder' ? 'chk.w.folder' : 'chk.w.' + f.kind;
+  return `<li class="${f.note ? '' : 'is-bad'}"><div class="chk-what"><strong>${esc(t('chk.k.' + f.kind, vars))}</strong>` +
+    (f.path ? ` <span class="chk-path">${esc(f.path)}</span>` : '') +
+    `<div class="sys-err-why">${esc(t(why, vars))} ${esc(t('chk.since', { time: chkTime(f.found) }))}</div></div>` +
+    (f.acceptable ? `<button class="fd-button fd-button--compact" type="button" data-accept="${f.id}" title="${esc(t('chk.accept.title'))}">${esc(t('chk.accept'))}</button>` : '') + '</li>';
+}
+
+function showCheck(c) {
+  clearTimeout(checkTimer);
+  const box = $('chk-state');
+  const l = c.last;
+  const vars = { time: chkTime(l.finished), files: (l.files || 0).toLocaleString(LANG), size: chkSize(l.bytes || 0), n: c.serious };
+  const key = c.running ? (c.progress.total ? 'chk.running' : 'chk.starting')
+    : c.state === 'never' ? 'chk.never' : c.state === 'bad' ? 'chk.bad' : l.first ? 'chk.first' : 'chk.ok';
+  box.textContent = t(key, c.running ? c.progress : vars);
+  box.className = 'chk-state' + (c.running || c.state === 'never' ? '' : c.state === 'bad' ? ' is-bad' : ' is-ok');
+  const more = c.more ? `<li>${esc(t('chk.more', { n: c.more }))}</li>` : '';
+  const bad = c.items.filter(f => !f.note), notes = c.items.filter(f => f.note);
+  $('chk-list').hidden = !bad.length;
+  $('chk-list').innerHTML = bad.map(chkItem).join('') + (bad.length ? more : '');
+  $('chk-notes').hidden = !notes.length;
+  $('chk-notes-sum').textContent = t('chk.notes', { n: c.notes });
+  $('chk-notes-list').innerHTML = notes.map(chkItem).join('') + (bad.length ? '' : more);
+  $('chk-now').disabled = c.running;
+  if (c.running) checkTimer = setTimeout(() => { if (!document.querySelector('[data-pane="system"].set-pane').hidden) loadCheck(); }, 1500);
+}
+
+function initCheck() {
+  $('chk-now').addEventListener('click', async () => {
+    try {
+      await api('pruefung', { method: 'POST' });
+      setMsg($('chk-msg'), '', true);
+      $('chk-now').disabled = true;
+      $('chk-state').textContent = t('chk.starting');
+      $('chk-state').className = 'chk-state';
+      checkTimer = setTimeout(loadCheck, 800);
+    } catch (e) { setMsg($('chk-msg'), errText(e), false); }
+  });
+  $('chk').addEventListener('click', async ev => {
+    const btn = ev.target.closest('[data-accept]');
+    if (!btn || !confirm(t('chk.accept.q'))) return;
+    try {
+      showCheck(await api(`pruefung/${btn.dataset.accept}/stimmt`, { method: 'POST' }));
+      setMsg($('chk-msg'), '', true);
+    } catch (e) { setMsg($('chk-msg'), errText(e), false); }
+  });
 }
 
 // --------------------------------------------------------------- update check (version.worldgate.de)
@@ -3120,6 +3337,11 @@ function showSystemSettings(c) {
   $('sys-pages').value = c.ocr_max_pages;
   $('sys-rescan-min').value = c.rescan_minutes;
   $('sys-workers').value = c.text_workers;
+  const days = [...new Set([0, 1, 7, 30, c.check_days])].sort((a, b) => a - b);
+  $('sys-check').innerHTML = days.map(n =>
+    `<option value="${n}">${esc([0, 1, 7, 30].includes(n) ? t('sys.f.check.' + n) : t('sys.f.check.n', { n }))}</option>`).join('');
+  $('sys-check').value = c.check_days;
+  $('sys-check-hour').value = c.check_hour;
   $('sys-lang-hint').textContent = c.languages.length ? t('sys.f.langs', { list: c.languages.join(', ') }) : t('sys.f.nolangs');
   $('sys-workers-hint').textContent = t('sys.f.cpus', { n: c.cpus });
   $('sys-defaults').onclick = () => { showSystemSettings({ ...c, ...c.defaults }); $('sys-form').requestSubmit(); };
@@ -3134,6 +3356,8 @@ async function saveSystemSettings(ev) {
       ocr_max_pages: Number($('sys-pages').value),
       rescan_minutes: Number($('sys-rescan-min').value),
       text_workers: Number($('sys-workers').value),
+      check_days: Number($('sys-check').value),
+      check_hour: Number($('sys-check-hour').value),
     }) }));
     setMsg($('sys-msg'), t('sec.saved'), true);
   } catch (e) { setMsg($('sys-msg'), errText(e), false); }
@@ -4295,6 +4519,7 @@ async function testAI() {
   setMsg($('ai-msg'), t('ai.testing'), true);
   try {
     const r = await api('ai/test', { method: 'POST' });
+    if (!r.ok) throw new Error(r.error);
     setMsg($('ai-msg'), t('ai.test.ok', { model: r.model, seconds: r.seconds, text: r.text, cost: r.cost.toFixed(4) }), true);
     aiConfig = await api('ai');
     syncAIForm();
@@ -4348,8 +4573,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     if (!res.ok) {
       let detail = '';
-      try { detail = (await res.json()).detail || ''; } catch { /* keep */ }
+      try { detail = saidWhy((await res.json()).detail) || ''; } catch { /* keep */ }
       const msg = {
+        'damaged file': 'err.damaged file',
         'code required': 'login.need.code', 'invalid code': 'login.bad.code',
         'second factor required outside': 'login.need.2fa', 'locked': 'login.locked',
       }[detail] || 'login.error';
@@ -4385,8 +4611,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     if (!res.ok) {
       let detail = '';
-      try { detail = (await res.json()).detail || ''; } catch { /* keep */ }
+      try { detail = saidWhy((await res.json()).detail) || ''; } catch { /* keep */ }
       error.textContent = detail.startsWith('password too short') ? t('setup.short')
+        : detail === 'damaged file' ? t('err.damaged file')
         : detail === 'invalid user name' ? t('setup.badname')
         : detail === 'first setup only from the home network' ? t('setup.outside')
         : detail === 'already set up' ? t('setup.done') : detail || t('login.error');
@@ -4516,6 +4743,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('usr-admin').addEventListener('change', syncAdminAreas);
   $('sys-form').addEventListener('submit', saveSystemSettings);
   bindUpdate();
+  initCheck();
   $('sys-rescan').addEventListener('click', async () => {
     await api('rescan', { method: 'POST' });
     $('sys-rescan').textContent = t('sys.rescan.ok');
@@ -4589,6 +4817,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     else if (State.selected) closePreview();
   });
 
+  // back from the provider, waiting for the password: also for somebody signed in already
+  if (new URLSearchParams(location.search).get('oidc') === 'confirm') { showLogin(); return; }
   try {
     await api('me');
     await showApp();

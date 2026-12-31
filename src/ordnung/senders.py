@@ -19,14 +19,14 @@ new document and must not claim a single document from another folder.
 
 from __future__ import annotations
 
-import json
-import os
 import re
 import threading
 import time
 from collections import Counter, defaultdict
 from dataclasses import asdict
 from pathlib import Path
+
+from fundament.files import DamagedFile, lock_for, read_json, write_json
 
 from .index import fold
 from .rules import Condition, RuleService, _brief, compile_condition, nospace
@@ -108,21 +108,20 @@ class SenderBook:
 
     def __init__(self, path: Path):
         self.path = path
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
 
     def load(self) -> dict:
         data = {"names": {}, "own": [], "declined": []}
-        if self.path.exists():
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-            for key in data:
-                if key in raw:
-                    data[key] = raw[key]
+        raw = read_json(self.path) or {}
+        for key, empty in data.items():
+            if key in raw:
+                if not isinstance(raw[key], type(empty)):
+                    raise DamagedFile(self.path, f"wrong value for {key}")
+                data[key] = raw[key]
         return data
 
     def _save(self, data: dict) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"version": 1, **data}, indent=1, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.path)
+        write_json(self.path, {"version": 1, **data})
 
     def own(self) -> set[str]:
         return set(self.load()["own"])

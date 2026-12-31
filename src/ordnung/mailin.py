@@ -25,7 +25,6 @@ import imaplib
 import io
 import json
 import logging
-import os
 import re
 import ssl
 import threading
@@ -34,6 +33,8 @@ import zipfile
 from dataclasses import asdict, dataclass
 from email.utils import parseaddr
 from pathlib import Path
+
+from fundament.files import lock_for, read_json, set_aside, typed, write_json
 
 from .mailpdf import body_text, file_title, mail_pdf
 from .upload import _register_heif, IMAGE_EXT, MAX_FILE_BYTES, UploadError, image_to_pdf, merge_pdfs, safe_stem, store
@@ -73,26 +74,15 @@ class MailConfig:
         return data
 
 
-def _write_json(path: Path, data) -> None:
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, path)
-
-
 class MailStore:
     def __init__(self, path: Path):
         self.path = path
         self.log_path = path.with_name(path.stem + "-log.json")
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
 
     def load(self) -> MailConfig:
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return MailConfig()
-        known = MailConfig.__dataclass_fields__
-        return MailConfig(**{k: v for k, v in raw.items() if k in known})
+        """Without a file the defaults. A damaged one is an error (DamagedFile) and stays as it is."""
+        return typed(MailConfig, read_json(self.path) or {}, self.path)
 
     def update(self, changes: dict) -> MailConfig:
         with self._lock:
@@ -118,20 +108,30 @@ class MailStore:
                 config.password = ""        # the password belongs to the server it was given for
             if config.enabled and not (config.host and config.user and config.password):
                 raise MailError("server, user and password are needed")
-            _write_json(self.path, asdict(config))
+            write_json(self.path, asdict(config))
             return config
 
     def events(self) -> list[dict]:
+        """What came in last, newest first. Only a log: a damaged one is kept under another name."""
         try:
-            return json.loads(self.log_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            found = json.loads(self.log_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
             return []
+        except (OSError, ValueError):
+            found = None
+        if not isinstance(found, list) or not all(isinstance(event, dict) for event in found):
+            try:
+                set_aside(self.log_path)
+            except OSError as exc:
+                log.error("%s cannot be used: %s", self.log_path.name, exc.strerror)
+            return []
+        return found
 
     def add_events(self, new: list[dict]) -> None:
         if not new:
             return
         with self._lock:
-            _write_json(self.log_path, (list(reversed(new)) + self.events())[:LOG_KEEP])
+            write_json(self.log_path, (list(reversed(new)) + self.events())[:LOG_KEEP])
 
 
 # ------------------------------------------------------------------ one mail

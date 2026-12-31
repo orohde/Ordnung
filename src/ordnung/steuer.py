@@ -22,12 +22,13 @@ and decisions, it cannot be rebuilt from the archive.
 from __future__ import annotations
 
 import json
-import os
 import re
 import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
+
+from fundament.files import DamagedFile, judging, read_json, write_json
 
 from .altablage import ALT
 from .index import fold
@@ -216,23 +217,22 @@ class SteuerStore:
         self.lock = threading.RLock()
 
     def load(self) -> dict:
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            raw = {}
+        raw = read_json(self.path) or {}
         raw.setdefault("version", 1)
         raw.setdefault("ki", True)
         raw.setdefault("faelle", [])
         raw.setdefault("jahre", {})       # fall id -> year -> {status, mappe, closed, docs}
         raw.setdefault("docs", {})        # sha -> {fall, jahr, bereich, status: ja|nein, quelle}
         raw.setdefault("ki_antworten", {})  # sha -> {bereich|None, fall|None, grund, v}
-        raw["ki_antworten"] = {sha: a for sha, a in raw["ki_antworten"].items() if a.get("v") == KI_VERSION}
+        for key, kind in (("faelle", list), ("jahre", dict), ("docs", dict), ("ki_antworten", dict)):
+            if not isinstance(raw[key], kind):
+                raise DamagedFile(self.path, f"wrong value for {key}")
+        with judging(self.path):
+            raw["ki_antworten"] = {sha: a for sha, a in raw["ki_antworten"].items() if a.get("v") == KI_VERSION}
         return raw
 
     def save(self, data: dict) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.path)
+        write_json(self.path, data)
 
     def faelle(self, data: dict | None = None) -> list[Fall]:
         data = data or self.load()

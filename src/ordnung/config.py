@@ -7,7 +7,8 @@ import secrets
 from dataclasses import dataclass
 from pathlib import Path
 
-from .oidc import OidcSettings
+from fundament.files import only_one_process
+from fundament.oidc import OidcSettings
 
 
 def _flag(name: str, default: bool = False) -> bool:
@@ -64,6 +65,7 @@ def _load_secret(data: Path) -> str:
 def load_settings() -> Settings:
     data = Path(os.environ.get("ORDNUNG_DATA", "./data")).resolve()
     data.mkdir(parents=True, exist_ok=True)
+    only_one_process(data)          # before anything else is written there
     return Settings(
         archive=Path(os.environ.get("ORDNUNG_ARCHIVE", "./archiv")).resolve(),
         data=data,

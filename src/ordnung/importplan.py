@@ -15,12 +15,11 @@ are recomputed from the index every time.
 
 from __future__ import annotations
 
-import json
-import os
-import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+
+from fundament.files import judging, lock_for, read_json, write_json
 
 from .index import Index, fold
 
@@ -55,21 +54,18 @@ class ImportPlanner:
     def __init__(self, path: Path, index: Index):
         self.path = path
         self.index = index
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
 
     # ---------------------------------------------------------- persistence
 
     def load(self) -> Plan:
-        if not self.path.exists():
-            return Plan()
-        raw = json.loads(self.path.read_text(encoding="utf-8"))
-        return Plan(decisions={k: Decision(**v) for k, v in raw.get("decisions", {}).items()})
+        raw = read_json(self.path) or {}
+        with judging(self.path):
+            return Plan(decisions={k: Decision(**v) for k, v in raw.get("decisions", {}).items()})
 
     def _save(self, plan: Plan) -> None:
         data = {"version": 1, "decisions": {k: asdict(v) for k, v in sorted(plan.decisions.items())}}
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        os.replace(tmp, self.path)
+        write_json(self.path, data)
 
     # ---------------------------------------------------------- suggestions
 

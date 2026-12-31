@@ -198,14 +198,14 @@ def test_ai_settings_never_return_key(client: TestClient, settings: Settings):
 def test_ai_test_without_key_fails_cleanly(client: TestClient):
     login(client, "oliver", "geheim123")
     res = client.post("/api/ai/test")
-    assert res.status_code == 400 and res.json()["detail"] == "no API key"
+    assert res.status_code == 200 and res.json() == {"ok": False, "error": "no API key"}
 
 
 def test_ai_openai_compatible(client: TestClient, monkeypatch):
     import io
     import json as _json
 
-    from ordnung import ai as ai_module
+    from fundament import ai as ai_module
 
     def fake_urlopen(request, timeout=0):
         assert request.full_url == "http://llm.local/v1/chat/completions"
@@ -216,7 +216,7 @@ def test_ai_openai_compatible(client: TestClient, monkeypatch):
     login(client, "oliver", "geheim123")
     client.put("/api/ai", json={"provider": "openai", "base_url": "http://llm.local/v1/", "model": "qwen"})
     res = client.post("/api/ai/test").json()
-    assert res["text"] == "OK" and res["cost"] == 0
+    assert res["ok"] and res["text"] == "OK" and res["cost"] == 0
     assert client.get("/api/ai").json()["month_usage"]["calls"] == 1
 
 
@@ -229,7 +229,7 @@ def test_ai_settings_admin_only(client: TestClient):
 
 
 def test_ai_model_friendly_names(client: TestClient, settings: Settings):
-    from ordnung.ai import normalize_model, AIError
+    from fundament.ai import normalize_model, AIError
 
     assert normalize_model("anthropic", "Opus 5.5") == "claude-opus-5-5"
     assert normalize_model("anthropic", "Claude Haiku 5.5") == "claude-haiku-5-5"
@@ -251,7 +251,7 @@ def test_ai_models_fallback_and_openai(client: TestClient, monkeypatch):
     import io
     import json as _json
 
-    from ordnung import ai as ai_module
+    from fundament import ai as ai_module
 
     login(client, "oliver", "geheim123")
     res = client.get("/api/ai/models").json()
@@ -273,7 +273,7 @@ def test_ai_ollama_provider(client: TestClient, monkeypatch):
     import io
     import json as _json
 
-    from ordnung import ai as ai_module
+    from fundament import ai as ai_module
 
     def fake_urlopen(request, timeout=0):
         assert request.full_url == "http://10.0.0.5:11434/v1/models"

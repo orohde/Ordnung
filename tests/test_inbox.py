@@ -263,6 +263,25 @@ def test_file_with_tags(env):
     assert app.state.tags.of(res.json()["sha256"]) == ["Steuer 2026"]
 
 
+@pytest.mark.parametrize("name", ["tags.json", "felder.json"])
+def test_nothing_is_filed_while_its_tags_could_not_be_stored(env, name):
+    app, c, inbox, fresh = env
+    c.post("/api/storage/switch", json={"path": str(fresh), "create": False, "areas": [], "confirm": True})
+    add_inbox(c, inbox)
+    (inbox / "brief.pdf").write_bytes(make_pdf("Ein Brief"))
+    settle(inbox / "brief.pdf")
+    process(app)
+    key = c.get("/api/inbox").json()["items"][0]["key"]
+    body = {"area": "oliver", "folder": "Post", "title": "Brief", "date": "2026-11-02", "tags": ["neu"]}
+    damaged = app.state.settings.data / name
+    damaged.write_text('{"halb')
+    res = c.post(f"/api/inbox/{key}/file", json=body)
+    assert res.status_code == 503 and res.json()["detail"] == {"code": "damaged file", "file": name}
+    assert not list(fresh.rglob("*.pdf")) and (inbox / "brief.pdf").exists() and damaged.read_text() == '{"halb'
+    damaged.unlink()
+    assert c.post(f"/api/inbox/{key}/file", json=body).status_code == 200
+
+
 def test_filing_proposes_a_rule_in_plain_words(env):
     app, c, inbox, fresh = env
     add_inbox(c, inbox, area="oliver")

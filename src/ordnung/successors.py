@@ -8,23 +8,22 @@ that remembered the old id ask here for the one that replaced it. Stored as
 
 from __future__ import annotations
 
-import json
-import os
-import threading
 from pathlib import Path
+
+from fundament.files import lock_for, read_json, write_json
 
 
 class SuccessorStore:
     def __init__(self, path: Path):
         self.path = path
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
 
     def _load(self) -> dict[str, str]:
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-        except (FileNotFoundError, ValueError):
-            return {}
-        return {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}
+        return {str(k): str(v) for k, v in (read_json(self.path) or {}).items()}
+
+    def check(self) -> None:
+        """Raises DamagedFile when nothing could be noted."""
+        self._load()
 
     def note(self, old: str, new: str) -> None:
         if not old or not new or old == new:
@@ -32,9 +31,7 @@ class SuccessorStore:
         with self._lock:
             data = self._load()
             data[old] = new
-            tmp = self.path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-            os.replace(tmp, self.path)
+            write_json(self.path, data)
 
     def of(self, doc_id: str) -> str | None:
         """The sha256 of the latest document that replaced the one with this id (or id prefix)."""

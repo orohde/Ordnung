@@ -590,7 +590,7 @@ function signatureDialog() {
       });
       if (!res.ok) {
         let d = res.statusText;
-        try { d = (await res.json()).detail; } catch { /* keep */ }
+        try { d = saidWhy((await res.json()).detail) || d; } catch { /* keep */ }
         $('sg-msg').textContent = d;
         return;
       }

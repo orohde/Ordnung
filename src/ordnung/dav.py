@@ -17,9 +17,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
-import json
 import logging
-import os
 import secrets
 import shutil
 import threading
@@ -31,6 +29,7 @@ from xml.sax.saxutils import escape
 import anyio
 from fastapi import Request
 from fastapi.responses import Response
+from fundament.files import entries, judging, lock_for, read_json, write_json
 
 from .upload import IMAGE_EXT, KEEP_EXT, MAX_FILE_BYTES, UploadError, prepare, store
 
@@ -49,23 +48,20 @@ class DavKeys:
 
     def __init__(self, path: Path):
         self.path = path
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
 
     def load(self) -> list[dict]:
-        try:
-            stored = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            stored = {}
-        return [{"id": str(k.get("id") or ""), "name": str(k.get("name") or ""), "area": str(k.get("area") or ""),
-                 "hash": str(k.get("hash") or ""), "made": float(k.get("made") or 0), "last": float(k.get("last") or 0),
-                 "count": int(k.get("count") or 0)}
-                for k in stored.get("keys") or [] if isinstance(k, dict) and k.get("id") and k.get("hash")]
+        """Every key. A damaged file is an error (DamagedFile), not an empty list: the next new key would
+        wipe out the others."""
+        found = entries(read_json(self.path), "keys", self.path)
+        with judging(self.path):
+            return [{"id": str(k.get("id") or ""), "name": str(k.get("name") or ""), "area": str(k.get("area") or ""),
+                     "hash": str(k.get("hash") or ""), "made": float(k.get("made") or 0),
+                     "last": float(k.get("last") or 0), "count": int(k.get("count") or 0)}
+                    for k in found if k.get("id") and k.get("hash")]
 
     def _write(self, keys: list[dict]) -> None:
-        temp = self.path.with_suffix(".tmp")
-        temp.write_text(json.dumps({"keys": keys}, indent=1), encoding="utf-8")
-        os.chmod(temp, 0o600)
-        temp.replace(self.path)
+        write_json(self.path, {"keys": keys})
 
     def new_key(self, name: str = "", area: str = "", key_id: str = "") -> tuple[str, str]:
         """A new key, or a new one in place of the one named by `key_id` – that one stops working at

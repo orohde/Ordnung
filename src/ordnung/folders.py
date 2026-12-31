@@ -11,10 +11,10 @@ they were added to the template explicitly.
 
 from __future__ import annotations
 
-import json
 import os
-import threading
 from pathlib import Path
+
+from fundament.files import judging, lock_for, read_json, write_json
 
 from .altablage import ALT
 from .index import Index, fold
@@ -70,25 +70,22 @@ class FolderTemplate:
     def __init__(self, path: Path, index: Index):
         self.path = path
         self.index = index
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
 
     # ---------------------------------------------------------- persistence
 
     def load(self) -> set[str]:
-        if not self.path.exists():
-            return set()
+        raw = read_json(self.path) or {}
         # the Altablage is no part of the plan: a folder moved there (rename "Kinder" → "Altablage/Kinder")
         # leaves the template, otherwise it would stand as an empty folder at the top of the tree
-        return {f for f in json.loads(self.path.read_text(encoding="utf-8")).get("folders", []) if not _is_alt(f)}
+        with judging(self.path):
+            return {f for f in raw.get("folders", []) if not _is_alt(f)}
 
     def _save(self, folders: set[str]) -> None:
         # only leaves are stored; parents follow from them
         folders = {f for f in folders if not _is_alt(f)}
         leaves = sorted(f for f in folders if not any(o.startswith(f + "/") for o in folders))
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"version": 1, "folders": leaves}, indent=2, ensure_ascii=False),
-                       encoding="utf-8")
-        os.replace(tmp, self.path)
+        write_json(self.path, {"version": 1, "folders": leaves})
 
     # ---------------------------------------------------------------- views
 

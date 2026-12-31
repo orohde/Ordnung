@@ -19,12 +19,11 @@ from __future__ import annotations
 
 import calendar
 import datetime as _dt
-import json
-import os
 import re
-import threading
 from decimal import Decimal
 from pathlib import Path
+
+from fundament.files import judging, lock_for, read_json, write_json
 
 from .felder import dauer_teile
 
@@ -125,14 +124,15 @@ class HaushaltStore:
     def __init__(self, path: Path, fallback=None):
         self.path = path
         self.fallback = fallback          # () -> list of {id, name, areas}: the tax cases, until set here
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
 
     def load(self) -> list[dict]:
-        try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-            return [{"id": h["id"], "name": h["name"], "areas": list(h.get("areas", []))} for h in raw["haushalte"]]
-        except (OSError, ValueError, KeyError, TypeError):
+        """As set here; without a file the fallback. A damaged file is said (DamagedFile), not replaced."""
+        raw = read_json(self.path)
+        if raw is None:
             return [dict(h) for h in (self.fallback() if self.fallback else [])]
+        with judging(self.path):
+            return [{"id": h["id"], "name": h["name"], "areas": list(h.get("areas", []))} for h in raw["haushalte"]]
 
     def save(self, haushalte: list[dict], known_areas: set[str]) -> list[dict]:
         clean, seen_ids, taken = [], set(), set()
@@ -151,9 +151,8 @@ class HaushaltStore:
             seen_ids.add(hid)
             clean.append({"id": hid, "name": name, "areas": areas})
         with self._lock:
-            tmp = self.path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"haushalte": clean}, indent=1, ensure_ascii=False), encoding="utf-8")
-            os.replace(tmp, self.path)
+            read_json(self.path)            # a damaged file stays until somebody has looked at it
+            write_json(self.path, {"haushalte": clean})
         return clean
 
 

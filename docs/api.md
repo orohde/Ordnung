@@ -51,6 +51,9 @@ Dokumente haben eine `id` (die Kurz-ID aus dem Dateinamen). Bereiche heißen wie
 |---|---|---|
 | GET | `/api/version` | Version, ohne Anmeldung |
 | GET | `/api/status` | Anzahl Dokumente, Stand der Texterkennung, letzter Scan |
+| GET | `/api/pruefung` | Archivprüfung: letzter Lauf und Befunde (`state` = `ok`, `bad` oder `never`), nur für Administratoren |
+| POST | `/api/pruefung` | Jetzt prüfen, im Hintergrund; liest nur |
+| POST | `/api/pruefung/{id}/stimmt` | Den jetzigen Stand eines Befunds als richtig übernehmen; keine Datei wird geändert |
 | GET | `/api/areas` | Bereiche mit Anzeigenamen und Rechten |
 | GET | `/api/tree?areas=oliver,gemeinsam` | Ordnerbaum mit Anzahl |
 | GET | `/api/documents` | Liste und Suche, Parameter siehe unten |

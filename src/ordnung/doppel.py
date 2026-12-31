@@ -15,11 +15,12 @@ remembered in ``doppel.json`` and left out.
 
 from __future__ import annotations
 
-import json
 import re
 import threading
 from collections import Counter, defaultdict
 from pathlib import Path
+
+from fundament.files import DamagedFile, judging, lock_for, read_json, set_aside, write_json
 
 MIN_NUMBERS = 8        # fewer numbers on a page say too little
 THRESHOLD = 0.8        # share of numbers both have (one month apart: about 0.3)
@@ -59,7 +60,7 @@ class Doppel:
     def __init__(self, index, path: Path):
         self.index = index
         self.path = path
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
         self._prints: dict[str, frozenset[str]] = {}     # sha256 -> fingerprint
         self._state = ("", None)                          # (archive key, documents by area)
         self._dismiss_version = 0
@@ -69,17 +70,19 @@ class Doppel:
     # ------------------------------------------------------- not duplicates
 
     def _dismissed(self) -> set[str]:
+        """Marked pairs. A damaged file is kept under another name: the hints come back, nothing else is lost."""
         try:
-            return set(json.loads(self.path.read_text()).get("kein_doppel", []))
-        except (OSError, ValueError):
+            raw = read_json(self.path) or {}
+            with judging(self.path):
+                return set(raw.get("kein_doppel", []))
+        except DamagedFile:
+            set_aside(self.path)
             return set()
 
     def dismiss(self, sha_a: str, sha_b: str) -> None:
         with self._lock:
             keys = self._dismissed() | {_pair_key(sha_a, sha_b)}
-            tmp = self.path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"kein_doppel": sorted(keys)}, indent=1))
-            tmp.replace(self.path)
+            write_json(self.path, {"kein_doppel": sorted(keys)})
             self._dismiss_version += 1
 
     # ------------------------------------------------------------- archive

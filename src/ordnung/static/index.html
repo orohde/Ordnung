@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="vendor/theme_horizon.css" id="theme-light">
   <link rel="stylesheet" href="vendor/theme_horizon_dark.css" id="theme-dark" disabled>
   <link rel="stylesheet" href="vendor/fundamental.css">
+  <link rel="stylesheet" href="fundament/menu.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="look.css">
   <link rel="stylesheet" href="palette.css">
@@ -488,20 +489,10 @@
 
     <!-- ============================== Settings page ============================== -->
     <div id="settings" class="settings" hidden>
-      <nav class="settings-nav" aria-label="Einstellungen">
-        <a href="#/" class="settings-back" data-i18n="set.back">← Zurück zum Archiv</a>
-        <h2 class="fd-title fd-title--h4" data-i18n="set.title">Einstellungen</h2>
-        <a class="set-link" href="#/einstellungen/allgemein" data-pane="general" data-i18n="set.general">Allgemein</a>
-        <a class="set-link" href="#/einstellungen/konto" data-pane="account" data-i18n="set.account">Mein Konto</a>
-        <a class="set-link admin-only" href="#/einstellungen/ablage" data-pane="storage" data-i18n="set.storage">Ablage</a>
-        <a class="set-link admin-only" href="#/einstellungen/email" data-pane="mail" data-i18n="set.mail">E-Mail-Eingang</a>
-        <a class="set-link admin-only" href="#/einstellungen/benutzer" data-pane="users" data-i18n="set.users">Benutzer</a>
-        <a class="set-link admin-only" href="#/einstellungen/ki" data-pane="ai" data-i18n="set.ai">KI</a>
-        <a class="set-link admin-only" href="#/einstellungen/steuer" data-pane="steuer" data-i18n="set.steuer">Steuer</a>
-        <a class="set-link admin-only" href="#/einstellungen/verbindungen" data-pane="connections" data-i18n="set.connections">Verbindungen</a>
-        <a class="set-link admin-only" href="#/einstellungen/sicherheit" data-pane="security" data-i18n="set.security">Sicherheit</a>
-        <a class="set-link admin-only" href="#/einstellungen/system" data-pane="system" data-i18n="set.system">System</a>
-        <a class="set-link" href="#/einstellungen/ueber" data-pane="about" data-i18n="set.about">Über</a>
+      <nav class="settings-nav" data-settings-menu aria-label="Einstellungen">
+        <a class="set-link admin-only" href="#/einstellungen/ablage" data-pane="storage" data-icon="folder" data-i18n="set.storage">Ablage</a>
+        <a class="set-link admin-only" href="#/einstellungen/email" data-pane="mail" data-icon="mail" data-i18n="set.mail">E-Mail-Eingang</a>
+        <a class="set-link admin-only" href="#/einstellungen/steuer" data-pane="steuer" data-icon="percent" data-i18n="set.steuer">Steuer</a>
       </nav>
       <div class="settings-body">
 
@@ -811,7 +802,7 @@
             <h4 id="usr-form-title" class="fd-title fd-title--h5 set-subtitle"></h4>
             <div class="set-row">
               <label class="fd-form-label" for="usr-name" data-i18n="usr.name">Benutzer</label>
-              <div class="set-field"><input class="fd-input set-wide" id="usr-name" autocomplete="off" pattern="[a-z0-9][a-z0-9._-]{0,31}" required></div>
+              <div class="set-field"><input class="fd-input set-wide" id="usr-name" autocomplete="off" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,31}" required></div>
             </div>
             <div class="set-row">
               <label class="fd-form-label" for="usr-display" data-i18n="usr.display">Anzeigename</label>
@@ -1110,6 +1101,7 @@
                   <label class="check"><input type="checkbox" id="sec-n-ext"> <span data-i18n="sec.n.ext">jeder Anmeldung von außen</span></label>
                   <label class="check"><input type="checkbox" id="sec-n-lock"> <span data-i18n="sec.n.lock">gesperrtem Konto nach Fehlversuchen</span></label>
                   <label class="check"><input type="checkbox" id="sec-n-2fa"> <span data-i18n="sec.n.2fa">Änderungen am zweiten Faktor und benutzten Wiederherstellungscodes</span></label>
+                  <label class="check"><input type="checkbox" id="sec-n-check"> <span data-i18n="sec.n.check">neuen Befunden der Archivprüfung</span></label>
                 </div>
               </div>
             </div>
@@ -1126,6 +1118,21 @@
           <div class="card">
             <dl id="sys-info" class="sys-info"></dl>
             <button id="sys-rescan" class="fd-button" type="button" data-i18n="sys.rescan">Ordner jetzt neu einlesen</button>
+
+            <div id="chk" class="set-sub admin-only">
+              <h4 class="fd-title fd-title--h5 set-subtitle" data-i18n="chk.title">Prüfung des Archivs</h4>
+              <p class="set-intro" data-i18n="chk.intro"></p>
+              <p id="chk-state" class="chk-state" role="status"></p>
+              <ul id="chk-list" class="chk-list" hidden></ul>
+              <details id="chk-notes" class="chk-notes" hidden>
+                <summary id="chk-notes-sum"></summary>
+                <ul id="chk-notes-list" class="chk-list"></ul>
+              </details>
+              <div class="set-actions">
+                <button id="chk-now" class="fd-button" type="button" data-i18n="chk.now">Jetzt prüfen</button>
+                <span id="chk-msg" class="form-msg" role="status"></span>
+              </div>
+            </div>
 
             <form id="sys-form" class="set-sub admin-only" autocomplete="off" data-autosave>
               <h4 class="fd-title fd-title--h5 set-subtitle" data-i18n="sys.work">Hintergrundarbeit</h4>
@@ -1151,6 +1158,15 @@
                 <label class="fd-form-label" for="sys-workers" data-i18n="sys.f.workers">Dokumente gleichzeitig lesen</label>
                 <div class="set-field"><input class="fd-input set-num" id="sys-workers" type="number" min="1" max="16"></div>
                 <p id="sys-workers-hint" class="set-hint"></p>
+              </div>
+              <div class="set-row">
+                <label class="fd-form-label" for="sys-check" data-i18n="sys.f.check">Archiv prüfen</label>
+                <div class="set-field"><select class="fd-input set-select" id="sys-check"></select></div>
+                <p class="set-hint" data-i18n="sys.f.check.hint"></p>
+              </div>
+              <div class="set-row">
+                <label class="fd-form-label" for="sys-check-hour" data-i18n="sys.f.checkhour">Prüfen ab (Uhr)</label>
+                <div class="set-field"><input class="fd-input set-num" id="sys-check-hour" type="number" min="0" max="23"></div>
               </div>
               <p class="set-intro" data-i18n="sys.f.hint">Änderungen gelten sofort, ohne Neustart. Schon gelesene Dokumente werden nicht noch einmal gelesen.</p>
               <div class="set-actions">
@@ -1457,6 +1473,7 @@
     </dialog>
   </div>
 
+  <script src="fundament/menu.js"></script>
   <script src="app.js"></script>
   <script src="editor.js"></script>
   <script src="i18n-fr.js"></script>
